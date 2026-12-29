@@ -122,20 +122,32 @@ export function landscape(scene, rand) {
   const flakes = []
   for (let i = 0; i < 2400; i++)
     flakes.push(rand() * 22 - 11, rand() * 9, rand() * 22 - 11)
+  // Give the extra flakes their own seed so the shared scene layout stays fixed.
+  let seed = 4597
+  const snowRandom = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (let i = 0; i < 4800; i++)
+    flakes.push(snowRandom() * 22 - 11, snowRandom() * 9, snowRandom() * 22 - 11)
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(flakes, 3))
+  const elapsed = { value: 0 }
   const points = new T.Points(
     geo,
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
+      uniforms: { elapsed },
       vertexShader: `
+     uniform float elapsed;
      varying float opacity;
      void main(){
-       vec4 pos=modelViewMatrix*vec4(position,1.);
+       float seed = fract(position.x * 17.31 + position.z * 4.71);
+       vec3 flake = position;
+       flake.y = mod(position.y - elapsed * mix(.20, .46, seed), 9.);
+       flake.x += .26 * sin(position.z + elapsed * .72 + seed * 6.28);
+       vec4 pos=modelViewMatrix*vec4(flake,1.);
        opacity=smoothstep(.4,1.7,-pos.z);
        gl_Position=projectionMatrix*pos;
-       gl_PointSize=clamp(13./max(.1,-pos.z),1.,9.);
+       gl_PointSize=clamp(mix(10.,21.,seed)/max(.1,-pos.z),1.25,9.);
      }`,
       fragmentShader: `
      varying float opacity;
@@ -145,16 +157,11 @@ export function landscape(scene, rand) {
     }),
   )
   scene.add(points)
-  const fall = geo.attributes.position
+  // Animate the whole snowfall in one draw without streaming positions each frame.
   let before = performance.now()
   scene.onBeforeRender = () => {
-    const now = performance.now(),
-      dy = Math.min(0.05, (now - before) * 0.00023)
+    const now = performance.now()
+    elapsed.value += Math.min(0.1, (now - before) / 1000)
     before = now
-    for (let i = 0; i < fall.count; i++) {
-      const y = fall.getY(i) - dy
-      fall.setY(i, y < 0 ? y + 9 : y)
-    }
-    fall.needsUpdate = true
   }
 }
