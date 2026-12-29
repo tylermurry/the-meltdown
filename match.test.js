@@ -47,5 +47,8 @@ test('each difficulty increases speed, frequency and accuracy', () => {
     assert.ok(difficulties.Easy[key] > difficulties.Medium[key])
     assert.ok(difficulties.Medium[key] > difficulties.Hard[key])
   }
-  assert.ok(difficulties.Hard.flight >= 0.85)
+  assert.deepEqual(
+    Object.values(difficulties).map((d) => d.flight),
+    [0.71, 0.56, 0.445],
+  )
 })

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node --test fort.test.js combat.test.js match.test.js && node check.mjs && node play.mjs && node fight-check.mjs && node match-check.mjs",
+    "test": "node --test fort.test.js combat.test.js match.test.js && node check.mjs && node play.mjs && node fight-check.mjs && node match-check.mjs && node audio-check.mjs",
     "dev": "vite",
     "quest": "vite --host --mode quest",
     "build": "vite build"

@@ -21,33 +21,48 @@ export function lob(start, goal, duration) {
   return v
 }
 
-// Sampled grip motion covers runtimes without XRPose.linearVelocity. Use
-// the strongest recent forward part of the swing, before the fingers open.
-export function throwVelocity(start, samples, forward) {
-  let swing = new V()
-  for (let i = 1; i < samples.length; i++) {
+// Average the ball's motion over the last 100 ms. Weight by elapsed time
+// and recency so a fast frame early in the wind-up can't set the aim.
+export function throwVelocity(start, samples, time) {
+  const swing = new V()
+  const delta = new V()
+  let weight = 0
+  const window = 0.1
+  for (let i = samples.length - 1; i > 0; i--) {
     const a = samples[i - 1],
-      b = samples[i],
-      dt = b.time - a.time
-    if (dt <= 0 || dt > 0.15) continue
-    const v = b.point.clone().sub(a.point).divideScalar(dt)
-    if (v.length() > 12) continue
-    if (-v.z > -swing.z) swing = v
+      b = samples[i]
+    const dt = b.time - a.time
+    const end = window - (time - b.time)
+    if (end <= 0 || dt > window) break
+    if (dt <= 0) continue
+    delta.subVectors(b.point, a.point).divideScalar(dt)
+    if (delta.lengthSq() > 12 ** 2) break
+    const begin = Math.max(0, end - dt)
+    const w = end ** 2 - begin ** 2
+    swing.addScaledVector(delta, w)
+    weight += w
   }
+  if (!weight) return swing
+  swing.divideScalar(weight)
+
+  // Scale short real-world swings to the court without a minimum launch
+  // speed. A still hand drops the ball and a sideways toss stays sideways.
+  const horizontal = Math.hypot(swing.x, swing.z)
+  if (horizontal < 0.15) return swing
+  const speed = 13 * Math.tanh(horizontal / 2.6)
+  swing.x *= speed / horizontal
+  swing.z *= speed / horizontal
+
+  // Soften upward pitch near the top of an overhand swing. A high
+  // release already clears the fort and needs less lift than a low one.
   const range = Math.max(0.5, start.z - rivalZ)
-  if (swing.z > -0.48) {
-    const goal = start
-      .clone()
-      .addScaledVector(forward, range / Math.max(0.7, -forward.z))
-    return lob(start, goal, throwTime)
-  }
-  const speed = Math.min(13, 6 + 1.6 * swing.length())
-  const direction = swing.normalize()
-  // Reduce the upward bias of a short underhand swing.
-  direction.y *= 0.64
-  direction.normalize().multiplyScalar(speed)
-  direction.y += (gravity * range) / (2 * speed)
-  return direction
+  const assist = Math.min(1, Math.max(0, (-swing.z - 2) / 4))
+  const height = Math.max(0, start.y - 1.35)
+  const pitch = swing.y / horizontal
+  swing.y = speed * Math.tanh(pitch) * (pitch > 0 ? 0.2 : 0.4)
+  swing.y +=
+    assist * ((gravity * range) / (2 * speed) - (height * speed) / range)
+  return swing
 }
 
 // Only a shot that crossed a rival's original position can earn a dodge.

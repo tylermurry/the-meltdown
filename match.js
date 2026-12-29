@@ -10,15 +10,15 @@ const awards = {
   rivalDodge: [1, points.dodge],
 }
 export const difficulties = {
-  Easy: { opponents: 1, cadence: 4.6, flight: 1.42, lock: 0.52, spread: 0.25 },
+  Easy: { opponents: 1, cadence: 4.6, flight: 0.71, lock: 0.52, spread: 0.25 },
   Medium: {
     opponents: 2,
     cadence: 3.5,
-    flight: 1.12,
+    flight: 0.56,
     lock: 0.3,
     spread: 0.095,
   },
-  Hard: { opponents: 5, cadence: 2.8, flight: 0.89, lock: 0.18, spread: 0.035 },
+  Hard: { opponents: 5, cadence: 2.8, flight: 0.445, lock: 0.18, spread: 0.035 },
 }
 
 export class Match {

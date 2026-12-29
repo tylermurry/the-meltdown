@@ -39,6 +39,26 @@
       >Enter VR
     </button>
     <div id="note" role="status">Drawing the snow…</div>
+    <div id="audioControls">
+      <button
+        id="sound"
+        aria-label="Sound settings"
+        aria-controls="mix"
+        aria-expanded="false"
+        title="Sound settings (M to mute)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9h4l5-5v16l-5-5H3z" />
+          <path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+          <path class="silent" d="m16 9 6 6m0-6-6 6" />
+        </svg>
+      </button>
+      <div id="mix" hidden>
+        <label>Music <input id="musicVolume" type="range" value="52" /></label>
+        <label>Effects <input id="fxVolume" type="range" value="85" /></label>
+        <button id="mute">Mute all</button>
+      </div>
+    </div>
     <footer>
       <div id="hint">
         <svg viewBox="0 0 24 24">

@@ -38,7 +38,7 @@ function label(ctx, text, x, y, size, color = ink) {
   ctx.fillStyle = color
   ctx.fillText(text, x, y, ctx.canvas.width - 65)
 }
-export function matchUI(group, match, start, restart, preview) {
+export function matchUI(group, match, start, restart, sound, preview) {
   const menu = $('match'),
     levels = $('levels'),
     canvas = $('scoreboard')
@@ -48,13 +48,16 @@ export function matchUI(group, match, start, restart, preview) {
   card.height = 620
   const panel = sprite(card, 1.72)
   group.add(hud, panel)
-  let mode, lastPaint
+  let mode,
+    lastPaint,
+    pulseEnd = 0
   $('startMatch').onclick = start
   $('restart').onclick = restart
   for (const name of names) {
     const button = document.createElement('button')
     button.textContent = name
     button.onclick = () => {
+      sound.chime()
       match.difficulty = name
       show(mode)
     }
@@ -63,6 +66,7 @@ export function matchUI(group, match, start, restart, preview) {
   function show(next) {
     mode = next
     lastPaint = ''
+    pulseEnd = 0
     const playing = match.phase === 'playing'
     $('tally').dataset.phase = mode ? match.phase : 'off'
     menu.hidden = mode !== 'desktop' || playing
@@ -116,9 +120,19 @@ export function matchUI(group, match, start, restart, preview) {
     label(ctx, 'A / X   •   Build fort', 550, 573, 30)
     panel.material.map.needsUpdate = true
   }
-  function draw() {
+  function reward(time) {
+    pulseEnd = time + 0.44
+  }
+  function tick(time) {
+    if (!pulseEnd) return
+    draw(time)
+    if (time >= pulseEnd) pulseEnd = 0
+  }
+  function draw(time) {
     const scores = match.scores
-    const key = scores.join('/')
+    // Quantize the brief flash to limit texture uploads on the headset.
+    const pulse = Math.max(0, Math.ceil((pulseEnd - time) * 24)) / 11
+    const key = scores.join('/') + '/' + pulse
     if (key === lastPaint) return
     lastPaint = key
     const ctx = paper(canvas)
@@ -140,7 +154,13 @@ export function matchUI(group, match, start, restart, preview) {
       ctx.lineWidth = 5
       ctx.stroke()
       ctx.restore()
-      label(ctx, score, 856, y, 63)
+      if (!i && pulse) {
+        ctx.fillStyle = 'rgba(255, 201, 52, ' + pulse + ')'
+        ctx.beginPath()
+        ctx.roundRect(788, y - 42, 136, 84, 38)
+        ctx.fill()
+      }
+      label(ctx, score, 856, y, i ? 63 : 63 + 18 * pulse)
     })
     canvas.setAttribute(
       'aria-label',
@@ -162,6 +182,7 @@ export function matchUI(group, match, start, restart, preview) {
     if (cycle) {
       if (match.phase === 'playing') restart()
       else {
+        sound.chime()
         match.difficulty =
           names[(names.indexOf(match.difficulty) + 1) % names.length]
         show(mode)
@@ -172,5 +193,5 @@ export function matchUI(group, match, start, restart, preview) {
     if (confirm) start()
     return true
   }
-  return { show, draw, xrInput }
+  return { show, draw, reward, tick, xrInput }
 }

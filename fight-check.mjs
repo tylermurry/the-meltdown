@@ -18,6 +18,30 @@ try {
     if (m.type() === 'error') console.log(m.text().slice(0, 300))
   })
   await page.addInitScript({ path: 'node_modules/iwer/build/iwer.js' })
+  await page.addInitScript(() => {
+    window.payouts = []
+    // Identify each decoded sound by its asset, independent of its duration.
+    const names = new WeakMap()
+    const read = Response.prototype.arrayBuffer
+    Response.prototype.arrayBuffer = async function () {
+      const bytes = await read.call(this)
+      names.set(bytes, this.url.split('/').pop())
+      return bytes
+    }
+    const decode = AudioContext.prototype.decodeAudioData
+    AudioContext.prototype.decodeAudioData = async function (bytes) {
+      const buffer = await decode.call(this, bytes)
+      names.set(buffer, names.get(bytes))
+      return buffer
+    }
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      const name = names.get(this.buffer)
+      if (['prize.wav', 'dodge.wav', 'bullseye.wav'].includes(name))
+        payouts.push(name)
+      return start.apply(this, args)
+    }
+  })
   await page.goto(server.resolvedUrls.local[0])
   await page.waitForSelector('#vr:enabled', { timeout: 15000 })
   await page.evaluate(() => document.fonts.ready)
@@ -39,7 +63,7 @@ try {
   await page.screenshot({ path: 'review/Hit.png' })
   await page.waitForTimeout(650)
   assert.equal(await page.getAttribute('#tally', 'data-throws'), '0')
-  await page.waitForTimeout(3300)
+  await page.waitForTimeout(3000)
   await page.screenshot({ path: 'review/Incoming.png' })
   const waitForScore = (you, rivals) =>
     page.waitForFunction(
@@ -60,6 +84,11 @@ try {
   await page.mouse.click(539, 368)
   assert.equal(await page.getAttribute('#tally', 'data-launched'), '2')
   assert.match(await page.textContent('#lesson'), /Recovering/)
+  // Body, face, then a rival hit. Only the first two should pay out.
+  assert.deepEqual(await page.evaluate(() => payouts), [
+    'prize.wav',
+    'bullseye.wav',
+  ])
   console.log('Desktop disarm and pause passed')
   await page.waitForTimeout(190)
   await page.screenshot({ path: 'review/Splat.png' })
@@ -70,6 +99,7 @@ try {
   )
   await page.keyboard.down('Space')
   await waitForScore(9, 5)
+  assert.equal(await page.evaluate(() => payouts.at(-1)), 'dodge.wav')
   await page.keyboard.up('Space')
   await page.waitForFunction(
     () => document.querySelector('#tally').dataset.throws === '3',
@@ -149,18 +179,39 @@ try {
     device.controllers.right.position.set(-0.27, 0.65, -0.2),
   )
   await button('trigger', 1)
+  // Pressing in empty space and then reaching the pile must not grab.
   await page.evaluate(() => {
-    device.controllers.right.position.set(-0.27, 1.28, -0.39)
-    device.controllers.right.quaternion.set(
-      0,
-      0.055,
-      0,
-      Math.sqrt(1 - 0.055 ** 2),
-    )
+    device.quaternion.set(-Math.sin(0.42), 0, 0, Math.cos(0.42))
+    device.controllers.right.position.set(0.34, 1, -0.39)
   })
-  await page.waitForTimeout(1580)
-  await page.screenshot({ path: 'review/Emulated-throw.png' })
   await button('trigger', 0)
+  assert.equal(await page.getAttribute('#tally', 'data-launched'), '0')
+  await page.screenshot({ path: 'review/VR-pickup.png' })
+  await button('trigger', 1)
+  await page.evaluate(() => {
+    device.quaternion.set(0, 0, 0, 1)
+    const c = device.controllers.right
+    c.position.set(-0.24, 1.5, -0.14)
+    // Point away from the target so only hand movement can make the hit.
+    c.quaternion.set(0, -0.2, 0, Math.sqrt(0.96))
+  })
+  await page.waitForTimeout(1070)
+  assert.equal(await page.getAttribute('#tally', 'data-launched'), '0')
+  await page.screenshot({ path: 'review/Emulated-throw.png' })
+  await page.evaluate(async () => {
+    const c = device.controllers.right
+    for (let i = 1; i <= 7; i++) {
+      c.position.set(
+        -0.24 - 0.0056 * i,
+        1.55 - 0.001 * (7 - i) ** 2,
+        -0.14 - 0.05 * i,
+      )
+      await new Promise((resolve) =>
+        device.activeSession.requestAnimationFrame(resolve),
+      )
+    }
+    c.updateButtonValue('trigger', 0)
+  })
   await page.waitForTimeout(800)
   await waitForScore(5, 0)
   await page.waitForFunction(
@@ -168,11 +219,15 @@ try {
   )
   await page.evaluate(() => device.position.set(0.54, 1.6, 0))
   await waitForScore(8, 0)
+  assert.deepEqual(await page.evaluate(() => payouts.slice(-2)), [
+    'bullseye.wav',
+    'dodge.wav',
+  ])
   assert.equal(await page.getAttribute('#tally', 'data-taken'), '0')
-  console.log('VR aimed throw and tracked dodge passed')
+  console.log('VR overhand throw and tracked dodge passed')
   await page.evaluate(async () => {
     const c = device.controllers.left
-    c.position.set(-0.18, 0.55, -0.2)
+    c.position.set(-0.34, 1, -0.39)
     const frame = () =>
       new Promise((resolve) =>
         device.activeSession.requestAnimationFrame(() => resolve()),
@@ -191,7 +246,7 @@ try {
   await waitForScore(13, 0)
   console.log('VR left-hand swing passed')
   await page.evaluate(() =>
-    device.controllers.right.position.set(0.18, 0.6, -0.3),
+    device.controllers.right.position.set(0.34, 1, -0.39),
   )
   await button('trigger', 1)
   await page.evaluate(() =>
@@ -223,13 +278,13 @@ try {
   console.log('VR hit and thumbstick strafe passed')
   await page.evaluate(() => {
     const c = device.controllers.right
-    c.position.set(0.22, 0.55, -0.2)
+    c.position.set(0.34, 1, -0.39)
     c.quaternion.set(0, -0.6, 0, 0.8)
   })
   await button('trigger', 1)
   await button('trigger', 0)
   assert.equal(await page.getAttribute('#tally', 'data-launched'), '3')
-  console.log('VR off-target release passed')
+  console.log('VR stationary release passed')
   await toggle()
   await page.evaluate(() => device.activeSession.end())
   assert.deepEqual(errors, [])

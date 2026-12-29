@@ -1,3 +1,11 @@
+# Audio polish
+
+- The [scoring clip](review/Scoring.mp4) shows a body hit, face hit and dodge. `node fight-check.mjs` checks the chime played for each award and verifies that a rival hit does not trigger a payout.
+
+- Run `node audio-check.mjs` to check the decoded loop length, single soundtrack across mode changes, saved levels and mute, positional effects, incoming ball movement, headset translation and rotation, and right-stick mute in emulated Quest 3.
+- A Chrome recording of a desktop match captured the music, throw, impact and incoming rush. The sample peaked at −2.3 dBFS.
+- On a physical headset, compare both speakers and headphones. Turn away from the thrower, dodge left and right, and check that the rush passes on the correct side. Check that a block stops the rush, that music recovers after the impact, and that mute persists after leaving VR.
+
 # Matches • Milestone 4
 
 [Match setup](review/Match.png) · [Desktop scoreboard](review/Hit.png) · [Emulated VR scoreboard](review/Emulated-throw.png) · [Desktop results](review/Results.png) · [Emulated VR results](review/VR-results.png)
@@ -14,8 +22,9 @@
 
 - The production build and logic tests passed. Swept collision checks cover player movement, both walls, projectile paths, tracked throws and removal of supports.
 - In Chrome, a mouse throw hit a target, an incoming shot hit the stationary player and crouching after the next launch produced a dodge. A second dodge used lateral keyboard movement. A ten-block wall intercepted outgoing and incoming shots and had eight blocks left. The [rival wall](review/Breach.png) also lost a block on impact.
-- IWER switched between building and combat, registered a slow aimed release with the right controller and a moving left-hand throw, and avoided a shot by moving the headset laterally. The next hit triggered the snow splat and a left-thumbstick strafe avoided a later shot. These are emulated tests.
-- On a physical Quest 3, check both hands, trigger pickup height, wrist velocity, haptics and frame pacing. Verify that the wind-up and flight give enough time to lean or duck comfortably at different heights. A physical headset was unavailable for this pass.
+- The [VR pickup test](review/VR-pickup.png) checked that holding a trigger before reaching the pile could not grab or launch a ball. Both hands grabbed from the piles, and a hit disarmed the player before release.
+- IWER switched between building and combat, registered an overhand throw with the right controller and a moving left-hand throw, and avoided a shot by moving the headset laterally. The next hit triggered the snow splat and a left-thumbstick strafe avoided a later shot. These are emulated tests.
+- On a physical Quest 3, check both hands, seated and standing pile reach, wrist velocity, haptics and frame pacing. Verify that the wind-up and flight give enough time to lean or duck comfortably at different heights. A physical headset was unavailable for this pass.
 - One, two or five opponents attack depending on difficulty. The new combat baseline is 6.2 metres. Their head, body and lower-body hit volumes follow their poses. Milestone 4 restores each fort at the start of a match. Collision uses simplified body and block volumes.
 
 # Fort building • Milestone 2

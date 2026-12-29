@@ -12,6 +12,14 @@ Milestone 4 adds first-to-100 matches on desktop and Meta Quest 3. Build cover f
 
 Use Node 24 and run `npm ci`, then `npm run dev`. Open the printed URL. Select **Snowball fight** or append `?fight` to open the match screen directly. Select **Build fort** or append `?build` for the fort editor.
 
+## Sound
+
+Audio starts on the first click or keypress. Use the speaker button to adjust music and effects separately. Press **M** or click the **right thumbstick** in VR to mute or restore both. The browser remembers these settings. Headphones make it easier to tell which side a snowball passes on.
+
+The game plays a 39.2-second stereo [Cheese Touch loop](public/audio/cheese-touch-loop.mp3). The music dips briefly for incoming throws and impacts. Snow effects use world positions and follow the rendered camera or the midpoint between the headset eyes.
+
+[Watch the scoring effects](review/Scoring.mp4). Your points pop up in a gold burst as the scoreboard flashes. Body hits get a single ding, dodges get a quick sliding whistle and bullseyes get a rising jackpot chime with a sparkling tail. Packing a block and choosing a difficulty play a softer tick. All use the Effects volume.
+
 ## Match rules
 
 Choose Easy, Medium or Hard, then start the match. The first side to reach **100 points** wins. The winning action earns its full value, so a face hit at 99 ends the match at 104.
@@ -20,9 +28,9 @@ The scoreboard shows both scores and progress toward 100. Fort damage lasts for 
 
 | Difficulty | Rivals | Time between throws | Flight time | Aim locks before release |
 | --- | ---: | ---: | ---: | ---: |
-| Easy | 1 | 4.6 s | 1.42 s | 0.52 s |
-| Medium | 2 | 3.5 s | 1.12 s | 0.30 s |
-| Hard | 5 | 2.8 s | 0.89 s | 0.18 s |
+| Easy | 1 | 4.6 s | 0.71 s | 0.52 s |
+| Medium | 2 | 3.5 s | 0.56 s | 0.30 s |
+| Hard | 5 | 2.8 s | 0.445 s | 0.18 s |
 
 A disarmed rival must pause and scoop again. Harder rivals aim closer to the center of your face.
 
@@ -43,7 +51,7 @@ Drag from clear snow in the foreground to a dashed slot. Release when you see th
 1. Run `npm run build` and serve dist/ from a trusted HTTPS static host. For LAN development, `npm run quest` prints an HTTPS network URL. Its self-signed certificate can prevent immersive access. Use a trusted HTTPS origin in that case.
 2. Open the URL in Meta Quest Browser, select **Enter VR** and allow immersive access. Use Touch controllers and a calibrated floor. Start centered, facing the other fort.
 3. Enter from **Snowball fight** to start in combat, or press **A** or **X** in the headset to switch between fighting and building. Switching ends the current match and restores your starting fort. In the headset, press **B or Y** to cycle difficulty on the match screen. Press the **trigger** to start or replay. During play, **B or Y** returns to setup.
-4. **Fight** by holding either index trigger near your hip or lower, lifting your hand and releasing the trigger as you swing forward. For a low-motion throw, hold the controller still, point with the dotted guide and release. Lean or duck within your play area to dodge. Move the left thumbstick sideways to strafe without stepping. There is no automatic dodge.
+4. **Fight** by reaching into either [snowball pile](review/VR-pickup.png) in front of you. When a ball turns blue, squeeze the index trigger to grab it. Hold through the wind-up and release during your forward swing. The ball follows your wrist and leaves in the direction your hand is moving. Release while still to drop it. The piles refill automatically. Lean or duck within your play area to dodge. Move the left thumbstick sideways to strafe without stepping. There is no automatic dodge.
 5. **Build** by lowering either controller to within 32 cm of clear ground. Press and hold the side grip to scoop one cube. Use one controller at a time. Keep the controller above the floor.
 6. Reach forward to move the ghost onto a slot. Horizontal reach is amplified. Aim horizontally at a column. The blue preview snaps to the next supported layer regardless of hand height. Full stacks and blocked positions have no preview. A short pulse marks a new valid slot where supported.
 7. Release on blue to pack the snow. Release elsewhere to discard it. Snow is unlimited. Exit VR to reset the fort from the browser.

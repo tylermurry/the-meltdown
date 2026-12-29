@@ -1,3 +1,4 @@
+import { makeSound } from './sound.js'
 import './style.css'
 import { makeFight } from './fight.js'
 import { makeBuilder } from './builder.js'
@@ -56,12 +57,14 @@ async function start() {
     controls.update()
     $('#view').textContent = views[view]
   }
-  const builder = makeBuilder(world)
-  const combat = makeFight(world, builder, art)
+  const sound = makeSound()
+  const builder = makeBuilder(world, sound)
+  const combat = makeFight(world, builder, art, sound)
   const renderSky = scene.onBeforeRender
   scene.onBeforeRender = (...args) => {
     renderSky(...args)
     combat.desktopFrame()
+    sound.listen(args[2])
   }
   const review = new URLSearchParams(location.search).has('review')
   let building = !review && new URLSearchParams(location.search).has('build')
@@ -190,7 +193,13 @@ async function start() {
       world.player.rotation.y = yaw
     })
   })
+  let muteDown = false
   world.onXRFrame((frame) => {
+    const stick = Array.from(frame.session.inputSources).some(
+      (s) => s.handedness === 'right' && s.gamepad?.buttons[3]?.pressed,
+    )
+    if (stick && !muteDown) sound.toggleMute()
+    muteDown = stick
     if (!review) {
       const down = Array.from(frame.session.inputSources).some(
         (s) => s.gamepad?.buttons[4]?.pressed,

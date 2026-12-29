@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Match } from './match.js'
 import { matchUI } from './match-ui.js'
 import { makeCast } from './motion.js'
@@ -14,6 +15,7 @@ import {
   hitPause,
   rivalZ,
   throwTime,
+  points,
 } from './combat.js'
 
 const V = T.Vector3,
@@ -49,21 +51,139 @@ function ball(size) {
   return group
 }
 
+// The piles move with thumbstick locomotion but stay put when the player
+// bends or reaches. Calibrate once per match for standing or seated play.
+function snowPiles(parent) {
+  const rack = new T.Group()
+  parent.add(rack)
+  const balls = []
+  const bases = []
+  const drift = new RoundedBoxGeometry(0.42, 1, 0.42, 3, 0.095)
+  let anchorX = 0
+  const blue = ice.clone()
+  blue.color.setHex(0x58cdf5)
+  blue.emissive.setHex(0x174359)
+  let taken = null
+  const local = new V()
+  for (const side of [-1, 1]) {
+    const x = side * 0.34
+    const base = new T.Group()
+    const outline = new T.Mesh(drift, shell)
+    outline.scale.set(1.025, 1.009, 1.025)
+    base.add(new T.Mesh(drift, ice), outline)
+    base.position.x = x
+    rack.add(base)
+    bases.push(base)
+    for (const [dx, dy, dz] of [
+      [-radius, 0, radius],
+      [radius, 0, radius],
+      [-radius, 0, -radius],
+      [radius, 0, -radius],
+      [0, 0.135, 0],
+    ]) {
+      const snow = ball(radius)
+      snow.position.set(x + dx, dy, dz)
+      rack.add(snow)
+      balls.push(snow)
+    }
+  }
+  function refill() {
+    if (taken) taken.visible = true
+    taken = null
+  }
+  function reset() {
+    refill()
+    rack.visible = false
+  }
+  function frame(view, offset) {
+    if (!rack.visible) {
+      rack.visible = true
+      anchorX = view.x
+      rack.position.set(view.x, view.y * 0.59, view.z + offset.z - 0.48)
+      const height = rack.position.y - 0.07
+      for (const base of bases) {
+        base.scale.y = height
+        base.position.y = height / 2 - rack.position.y
+      }
+    }
+    rack.position.x = anchorX + offset.x
+    for (const snow of balls) snow.children[0].material = ice
+  }
+  function reach(hand, grab) {
+    local.subVectors(hand, rack.position)
+    let nearest = null
+    let distance = (radius + 0.065) ** 2
+    for (const snow of balls) {
+      const d = local.distanceToSquared(snow.position)
+      if (d < distance) {
+        distance = d
+        nearest = snow
+      }
+    }
+    if (!nearest) return false
+    if (grab) {
+      taken = nearest
+      taken.visible = false
+    } else nearest.children[0].material = blue
+    return true
+  }
+  return { frame, reach, refill, reset }
+}
+
 // Draw the same comic lettering in the world for both eyes and on desktop.
-function caption(text, accent = false) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 768
-  canvas.height = 160
-  const ctx = canvas.getContext('2d')
-  ctx.font = "80px 'Permanent Marker',sans-serif"
+function drawPrize(ctx, text, value) {
   ctx.lineJoin = 'round'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.lineWidth = 21
+  ctx.font = "92px 'Permanent Marker',sans-serif"
   ctx.strokeStyle = '#fffef6'
-  ctx.strokeText(text, 384, 80, 720)
-  ctx.fillStyle = accent ? '#ee4227' : '#181923'
-  ctx.fillText(text, 384, 80, 720)
+  ctx.lineWidth = 23
+  ctx.strokeText(text, 272, 146, 460)
+  ctx.fillStyle = '#181923'
+  ctx.fillText(text, 272, 146, 460)
+  // Uneven rays and a double ink edge match the hand-drawn scene.
+  function star(x, y, rays, inner, outer) {
+    ctx.beginPath()
+    for (let i = 0; i < 2 * rays; i++) {
+      const a = (i * Math.PI) / rays
+      const r = i % 2 ? inner : outer * (1 + 0.07 * Math.sin(i * 2))
+      ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r)
+    }
+    ctx.closePath()
+    ctx.strokeStyle = '#fffef6'
+    ctx.lineWidth = 18
+    ctx.stroke()
+    ctx.strokeStyle = '#181923'
+    ctx.lineWidth = 7
+    ctx.stroke()
+    ctx.fillStyle = '#ffd054'
+    ctx.fill()
+  }
+  star(598, 136, 11, 86, 119)
+  star(477, 48, 4, 9, 31)
+  star(725, 211, 4, 8, 25)
+  ctx.fillStyle = '#181923'
+  ctx.font = "100px 'Permanent Marker',sans-serif"
+  ctx.fillText('+' + value, 598, 137, 144)
+}
+
+function caption(text, accent = false, value = 0) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 768
+  canvas.height = value ? 276 : 160
+  const ctx = canvas.getContext('2d')
+  if (value) drawPrize(ctx, text, value)
+  else {
+    ctx.font = "80px 'Permanent Marker',sans-serif"
+    ctx.lineJoin = 'round'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.lineWidth = 21
+    ctx.strokeStyle = '#fffef6'
+    ctx.strokeText(text, 384, 80, 720)
+    ctx.fillStyle = accent ? '#ee4227' : '#181923'
+    ctx.fillText(text, 384, 80, 720)
+  }
   const map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
   const sprite = new T.Sprite(
@@ -78,7 +198,7 @@ function caption(text, accent = false) {
   return sprite
 }
 
-export function makeFight(world, builder, art) {
+export function makeFight(world, builder, art, sound) {
   const { scene, camera, renderer } = world
   const canvas = renderer.domElement
   const { wall } = art
@@ -87,6 +207,7 @@ export function makeFight(world, builder, art) {
   scene.add(group)
   const cast = makeCast(group, art, ball, rivalZ)
   const splat = snowSplat(group)
+  const piles = snowPiles(group)
   const held = ball(radius),
     guide = new T.Group()
   const dotted = new T.MeshBasicMaterial({ color: 0x13678a })
@@ -108,29 +229,34 @@ export function makeFight(world, builder, art) {
   const warning = caption('Incoming!', true)
   warning.scale.set(1.72, 0.36, 1)
   warning.position.set(-0.9, 1.95, 0)
-  const help = caption('Trigger low • B/Y restart • A/X build')
+  const help = caption('Look down • Hold trigger on blue snow')
   help.scale.set(1.45, 0.3, 1)
   help.position.set(0, 1.08, 1.22)
   const match = new Match()
-  const ui = matchUI(group, match, startMatch, restart, (count) => {
+  const ui = matchUI(group, match, startMatch, restart, sound, (count) => {
     cast.select(count)
     cast.update(0, 0, 3.2, 0, head)
   })
   let blueprint = []
   const labels = {
-    opponent: 'Bullseye! +5',
-    opponentBody: 'Hit! +1',
+    opponent: 'Bullseye!',
+    opponentBody: 'Hit!',
     playerBody: 'Hit!',
     player: 'Splat!',
     cover: 'Blocked!',
     wall: 'Smashed!',
     ground: 'Poof!',
-    dodge: 'Dodged! +3',
+    dodge: 'Dodged!',
     rivalDodge: 'Dodged!',
+  }
+  const rewards = {
+    opponent: points.face,
+    opponentBody: points.body,
+    dodge: points.dodge,
   }
   const pops = {}
   for (const [kind, text] of Object.entries(labels)) {
-    pops[kind] = caption(text, kind === 'player')
+    pops[kind] = caption(text, kind === 'player', rewards[kind])
     group.add(pops[kind])
   }
   group.add(held, guide, warning, help)
@@ -180,7 +306,6 @@ export function makeFight(world, builder, art) {
     pressed = new Set()
   const samples = []
   const aimPoint = new V()
-  const forward = new V()
   let pausedUntil = 0,
     now = 0,
     launchAt = 0,
@@ -198,15 +323,18 @@ export function makeFight(world, builder, art) {
   function counts() {
     const [score, rivals] = match.scores
     readout.textContent = `You  ${score}   /   Rivals  ${rivals}`
-    if (match.phase === 'playing') ui.draw()
+    if (match.phase === 'playing') ui.draw(now)
   }
   function clearHand() {
+    piles.refill()
     owner = null
     held.visible = guide.visible = false
     samples.length = 0
     controls.textContent = lesson
   }
   function stop(shot) {
+    shot.wind?.stop()
+    shot.wind = null
     shot.mesh.visible = false
     for (const dot of shot.trail) dot.visible = false
   }
@@ -228,8 +356,12 @@ export function makeFight(world, builder, art) {
     builder.restore(blueprint)
     resetScene()
   }
+  let scooping = null
   function resetScene() {
+    scooping = null
+    sound.combat(match.phase === 'playing')
     ui.show(mode)
+    piles.reset()
     clearHand()
     keys.clear()
     pressed.clear()
@@ -268,6 +400,7 @@ export function makeFight(world, builder, art) {
       readout.dataset.launched = String(+readout.dataset.launched + 1)
     for (const dot of shot.trail) dot.visible = false
     Object.assign(shot, { start: start.clone(), velocity, incoming, age: 0 })
+    shot.justReleased = !incoming && mode === 'xr'
     shot.evaded = null
     shot.originalTargets = incoming
       ? []
@@ -276,6 +409,12 @@ export function makeFight(world, builder, art) {
           face: kid.face.clone(),
           body: kid.body.clone(),
         }))
+    if (velocity.lengthSq() > 1) {
+      sound.play('throw', start, incoming ? 0.9 : 1.1, incoming ? 1.65 : 0.8)
+      // Align the rush of air with the ball reaching the listener.
+      if (incoming)
+        shot.wind = sound.play('fly', start, 0.5 / match.tuning.flight)
+    }
     shot.mesh.position.copy(start)
     shot.mesh.visible = true
     shot.mesh.quaternion.copy(held.quaternion)
@@ -284,7 +423,18 @@ export function makeFight(world, builder, art) {
   function feedback(kind, point) {
     if (kind === 'player') readout.dataset.taken++
     if (kind === 'wall' || kind === 'cover') readout.dataset.blocks++
+    if (kind === 'player' || kind === 'opponent') sound.play('splat', point)
+    else if (kind === 'wall' || kind === 'cover') sound.play('crumble', point)
+    else if (kind === 'ground') sound.play('pack', point, 0.85, 0.7)
+    else if (kind === 'playerBody' || kind === 'opponentBody')
+      sound.play('thud', point)
+    const before = match.scores[0]
     match.record(kind)
+    const earned = match.scores[0] - before
+    if (earned) {
+      sound.chime(kind, match.winner === 0)
+      ui.reward(now)
+    }
     counts()
     if (kind === 'player') {
       if (owner !== null) drop(held, true)
@@ -300,7 +450,9 @@ export function makeFight(world, builder, art) {
       pop.position.copy(head).add(new V(0, -0.24, -1.3))
     else pop.position.y += kind === 'opponent' ? 0.31 : 0.17
     pop.userData.start = now
+    pop.userData.earned = earned
     const w = Math.max(0.66, head.distanceTo(pop.position) * 0.32)
+    pop.userData.width = w
     pop.scale.set(w, w * 0.21, 1)
     if (kind === 'player') {
       pop.material.rotation = 0.14
@@ -344,6 +496,7 @@ export function makeFight(world, builder, art) {
       if (dropped.position.y <= floor) {
         dropped.visible = false
         dropped.position.y = floor
+        sound.play('pack', dropped.position, 0.85, 0.55)
         scatter(dropped.position)
       }
     }
@@ -351,6 +504,10 @@ export function makeFight(world, builder, art) {
     // Preserve the full scoop and wind-up even at the fastest cadence.
     const animationLeft = (launchAt - now) * Math.max(1, 3.2 / tuning.cadence)
     const thrower = cast.update(now, dt, animationLeft, turn, head)
+    if (thrower.ball.visible && scooping !== thrower) {
+      sound.play('scoop', thrower.ball.getWorldPosition(new V()), 0.92)
+      scooping = thrower
+    } else if (!thrower.ball.visible) scooping = null
     if (thrower.paused(now)) launchAt += dt
     const left = launchAt - now
     warning.visible = !thrower.paused(now) && left < 0.95 && left > 0
@@ -364,8 +521,11 @@ export function makeFight(world, builder, art) {
     for (const s of shots) {
       if (match.phase === 'final') break
       if (!s.mesh.visible) continue
-      s.age += dt
+      // VR release is sampled at the end of this interval.
+      if (s.justReleased) s.justReleased = false
+      else s.age += dt
       const next = flight(s.start, s.velocity, s.age)
+      s.wind?.move(next)
       const hit = contact(
         s.mesh.position,
         next,
@@ -406,6 +566,10 @@ export function makeFight(world, builder, art) {
         feedback(hit.kind, hit.point)
         stop(s)
       } else if (s.incoming && next.z > head.z + 0.32) {
+        // Let the sound travel behind the head after the dodge is scored.
+        const pass = s.wind
+        s.wind = null
+        pass?.pass(flight(s.start, s.velocity, s.age + 0.12))
         feedback('dodge', head)
         stop(s)
       } else if (s.age > 3 || next.length() > 12) stop(s)
@@ -426,6 +590,7 @@ export function makeFight(world, builder, art) {
     }
     if (match.phase === 'final') {
       clearHand()
+      piles.reset()
       keys.clear()
       for (const shot of shots) stop(shot)
       for (const pop of Object.values(pops)) pop.visible = false
@@ -433,6 +598,7 @@ export function makeFight(world, builder, art) {
       for (const mesh of drops) mesh.visible = false
       help.visible = warning.visible = streaks.visible = false
       splat.reset()
+      sound.combat(false)
       ui.show(mode)
       return
     }
@@ -450,6 +616,7 @@ export function makeFight(world, builder, art) {
       turn++
       launchAt = now + tuning.cadence
     }
+    ui.draw(now)
     splat.step(now)
     for (const f of flakes)
       if (f.mesh.visible) {
@@ -462,7 +629,14 @@ export function makeFight(world, builder, art) {
     for (const pop of Object.values(pops))
       if (pop.visible) {
         const age = now - pop.userData.start
-        pop.position.y += dt * 0.11
+        if (pop.userData.earned) {
+          const { width, earned } = pop.userData
+          const bounce = Math.exp(-age * 12) * Math.cos(age * 24)
+          const size = width * (0.89 + earned * 0.046) * (1 - 0.8 * bounce)
+          pop.scale.set(size, (size * 276) / 768, 1)
+          pop.material.rotation = 0.08 - bounce * 0.24
+          pop.position.y += dt * width * (0.06 + 0.38 * Math.exp(-age * 6))
+        } else pop.position.y += dt * 0.11
         pop.material.opacity = Math.min(1, (0.84 - age) * 4)
         pop.visible = age < 0.84
       }
@@ -543,6 +717,7 @@ export function makeFight(world, builder, art) {
     held.visible = true
     controls.textContent = 'Release to throw'
     desktopAim()
+    sound.play('scoop', held.position)
   })
   function releaseMouse(e) {
     if (mode !== 'desktop' || owner !== e.pointerId) return
@@ -568,6 +743,7 @@ export function makeFight(world, builder, art) {
     if (
       mode !== 'desktop' ||
       match.phase !== 'playing' ||
+      e.target.closest('#audioControls') ||
       ![
         'KeyA',
         'KeyD',
@@ -625,6 +801,7 @@ export function makeFight(world, builder, art) {
         1.35,
       )
     head.copy(view.transform.position).add(world.player.position)
+    piles.frame(view.transform.position, world.player.position)
     if (owner && !sources.includes(owner)) clearHand()
     for (const source of pressed)
       if (!sources.includes(source)) pressed.delete(source)
@@ -635,40 +812,36 @@ export function makeFight(world, builder, art) {
       if (down) pressed.add(source)
       else pressed.delete(source)
       const pose = frame.getPose(source.gripSpace, space)
-      // A brief tracking gap at release still has a valid last grip and aim.
+      // A brief tracking gap at release still has a valid last hand position.
       if (!pose && owner === source && !down) {
-        shoot(
-          held.position,
-          throwVelocity(held.position, samples, forward),
-          false,
-        )
+        shoot(held.position, throwVelocity(held.position, samples, t), false)
         clearHand()
       }
       if (!pose) continue
-      const grip = new V()
-        .copy(pose.transform.position)
-        .add(world.player.position)
-      if (started && !owner && now >= pausedUntil) {
-        if (grip.y > Math.max(0.55, head.y * 0.66)) {
+      const wrist = new T.Quaternion().copy(pose.transform.orientation)
+      // Track the palm in physical space so strafing doesn't steer the ball.
+      const palm = new V(0, 0.08, -0.085)
+        .applyQuaternion(wrist)
+        .add(pose.transform.position)
+      const hand = palm.clone().add(world.player.position)
+      if (!owner && now >= pausedUntil) {
+        const inReach = piles.reach(hand, started)
+        if (!started) continue
+        if (!inReach) {
           helpUntil = now + 2
           continue
         }
+        sound.play('scoop', hand)
         owner = source
         pulse(source.gamepad)
         held.visible = true
       }
       if (owner !== source) continue
-      held.position.copy(grip).add(new V(0, 0.08, -0.085))
-      held.lookAt(head)
-      samples.push({ time: t, point: grip })
-      while (samples.length > 1 && samples[0].time < t - 0.13) samples.shift()
-      const aim = frame.getPose(source.targetRaySpace, space)
-      forward
-        .set(0, 0, -1)
-        .applyQuaternion(
-          new T.Quaternion().copy((aim ?? pose).transform.orientation),
-        )
-      const velocity = throwVelocity(held.position, samples, forward)
+      held.position.copy(hand)
+      held.quaternion.copy(wrist)
+      samples.push({ time: t, point: palm })
+      while (samples.length > 2 && samples[1].time < t - 0.1) samples.shift()
+      const velocity = throwVelocity(held.position, samples, t)
       if (!down) {
         shoot(held.position, velocity, false)
         pulse(source.gamepad)

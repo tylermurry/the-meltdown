@@ -58,7 +58,7 @@ function instructions(scene) {
   }
 }
 
-export function makeBuilder(world) {
+export function makeBuilder(world, sound) {
   const { camera, renderer, scene } = world
   const canvas = renderer.domElement
   const fort = new Fort()
@@ -84,8 +84,10 @@ export function makeBuilder(world) {
   removeButton.onclick = () => {
     if (owner === null) setRemoving(!removing)
   }
-  function removeBlock(index) {
+  function removeBlock(index, manual = true) {
+    const block = fort.blocks[index]
     if (!fort.remove(index)) return
+    if (manual) sound.play('crumble', block.center, 1.15, 0.7)
     pieces.clear()
     for (const block of fort.blocks) pieces.place(block)
     count()
@@ -135,6 +137,7 @@ export function makeBuilder(world) {
       fort.blocks.some((b) => b.bounds.containsPoint(point))
     )
       return false
+    sound.play('scoop', point)
     pickup.copy(point)
     moved = false
     owner = source
@@ -160,6 +163,8 @@ export function makeBuilder(world) {
   function release(head, drop = target) {
     const placed = moved && fort.place(drop, head)
     if (placed) {
+      sound.play('pack', drop.center)
+      sound.chime()
       pieces.place(drop)
       count()
       if (!desktop && fort.blocks.length === 1)
@@ -476,7 +481,7 @@ export function makeBuilder(world) {
       count()
     },
     destroy(block) {
-      removeBlock(fort.blocks.indexOf(block))
+      removeBlock(fort.blocks.indexOf(block), false)
     },
   }
 }

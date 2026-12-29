@@ -6,7 +6,6 @@ import {
   lob,
   throwVelocity,
   rivalZ,
-  throwTime,
   crossedTarget,
   contact,
 } from './combat.js'
@@ -20,22 +19,45 @@ test('lob reaches the aimed point and curves above its chord', () => {
   assert.ok(flight(start, velocity, 0.53).distanceTo(goal) < 1e-6)
   assert.ok(flight(start, velocity, 0.265).y > 1.25)
 })
-test('recent controller samples determine throw direction and speed, slow releases use aim', () => {
-  const start = new V(0, 1.2, 2.7),
-    forward = new V(0, 0, -1)
-  const slow = throwVelocity(start, [], forward)
-  const swing = throwVelocity(
-    start,
-    [
-      { time: 0, point: new V(0.16, 1, 3) },
-      { time: 0.06, point: start },
-    ],
-    forward,
-  )
-  assert.ok(swing.x < 0 && swing.y > 0 && swing.z < slow.z)
-  assert.ok(
-    flight(start, slow, throwTime).distanceTo(new V(0, 1.2, rivalZ)) < 1e-6,
-  )
+test('VR throws follow palm momentum and stationary or stale releases drop', () => {
+  const start = new V(0, 1.35, 2.7)
+  const swing = (speed, time = 0.06) =>
+    throwVelocity(
+      start,
+      [
+        { time: 0, point: start.clone().addScaledVector(speed, -0.06) },
+        { time: 0.06, point: start },
+      ],
+      time,
+    )
+  assert.equal(swing(new V()).length(), 0)
+  assert.equal(swing(new V(0, 0, -3), 0.2).length(), 0)
+  assert.equal(swing(new V(2, 0, 0)).z, 0)
+  assert.ok(swing(new V(0, 0, -3)).z < swing(new V(0, 0, -1)).z)
+  assert.ok(swing(new V(-1, 0, -2)).x < 0)
+  assert.ok(swing(new V(1, 0, -2)).x > 0)
+})
+test('overhand throws near the apex stay at face height across refresh rates', () => {
+  for (const rate of [60, 72, 90, 120]) {
+    let lastHeight = Infinity
+    for (const release of [-0.02, 0, 0.02, 0.04]) {
+      const samples = []
+      for (let i = 15; i >= 0; i--) {
+        const time = release - i / rate
+        samples.push({
+          time,
+          point: new V(-0.3 * time, 1.86 - 6 * time * time, 2.8 - 3 * time),
+        })
+      }
+      const start = samples.at(-1).point
+      const v = throwVelocity(start, samples, release)
+      const landing = flight(start, v, (rivalZ - start.z) / v.z)
+      assert.ok(Math.abs(landing.x + 0.59) < 0.001)
+      assert.ok(landing.y > 1.2 && landing.y < 1.62)
+      assert.ok(landing.y < lastHeight)
+      lastHeight = landing.y
+    }
+  }
 })
 test('standing takes a hit, moving the head sideways or down clears the shot', () => {
   const fort = new Fort()

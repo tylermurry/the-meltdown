@@ -500,3 +500,48 @@ kbd {
     width: 255px;
   }
 }
+
+#audioControls {
+  position: fixed;
+  bottom: calc(4% + 61px);
+  right: 3%;
+  z-index: 2;
+}
+#sound {
+  padding: 12px 12px 9px;
+}
+#sound.muted .waves,
+#sound:not(.muted) .silent {
+  display: none;
+}
+#mix {
+  position: absolute;
+  bottom: 0;
+  right: calc(100% + 12px);
+  background: #fffef5;
+  border: 2.5px solid #161820;
+  border-radius: 15px 12px 16px 11px;
+  box-shadow: 2px 3px #161820;
+  padding: 12px 16px;
+}
+#mix label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+#mix input {
+  width: min(128px, 32vw);
+  accent-color: #d84320;
+  cursor: pointer;
+}
+#mute {
+  margin-top: 6px;
+  width: 100%;
+  padding: 4px 12px 1px;
+}
+@media (max-width: 740px) {
+  #audioControls {
+    bottom: calc(4% + 92px);
+  }
+}

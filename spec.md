@@ -31,7 +31,7 @@ Build a tiny immersive VR scene **before gameplay**:
 - Keep interaction simple: no resource inventory, recipes, crafting menus, or structural simulation.
 
 ### 3. Snowball combat
-- Grab snow and form an ordinary throwable snowball, with a clear distinction between build-block and snowball actions (prototype simple controller gesture or input selection and test ergonomics).
+- In VR combat, reach into a snowball pile with either controller. A fresh trigger press picks up the highlighted ball. Hold through the swing and release to throw along the moving palm’s path. A stationary release drops the ball. Side grips remain dedicated to fort building.
 - Throw with mouse aiming and release on desktop or tracked controller velocity in VR; use predictable, forgiving projectile physics and clear impact feedback.
 - The opposing line starts 6.2 metres away. Keep the player and their fort within the same reach on both platforms.
 - Incoming projectiles must be readable and slow enough to physically duck or lean away, yet fast enough to feel exciting.
@@ -46,11 +46,16 @@ Build a tiny immersive VR scene **before gameplay**:
 - Use one rival on **Easy**, two on **Medium**, and five on **Hard**.
 - Tune opponent throw speed, cadence, and aim by difficulty. All settings must retain a fair, physically dodgeable window.
 
+### 5. Audio polish
+- Loop the stereo soundtrack across scene changes, with separate saved music and effects levels.
+- Spatialize snow interactions and impacts. Track incoming projectiles through the air and follow the headset as the player turns or leans.
+- Support mute with M on desktop and the right stick click in VR.
+
 ## Explicitly post-MVP
 - Minecraft-like crafting system, recipe discovery/book, inventory, tools, harvesting trees/carrots, snowman crafting and free placement.
 - Ice balls, slushy/special snowballs.
 - Character switching or inhabiting named story characters.
-- Multiplayer, large arenas, advanced enemy AI, progression, cosmetics, extensive sound/music and narrative content.
+- Multiplayer, large arenas, advanced enemy AI, progression, cosmetics and narrative content.
 - Licensed Diary of a Wimpy Kid characters or direct recreation of protected artwork (would require rights).
 
 ## Implementation milestones
@@ -58,7 +63,7 @@ Build a tiny immersive VR scene **before gameplay**:
 2. **Interaction proof:** scoop, hold, grid-preview, haptics, place and transform a block.
 3. **Combat proof:** throw snowballs, cover collision, opponent throws, physical dodging and hit detection.
 4. **Game loop:** first to 100 points, difficulty selection, restart/results.
-5. **Polish/validation:** readability, controller comfort, frame pacing, visual cohesion and headset playtest.
+5. **Polish/validation:** spatial audio, readability, controller comfort, frame pacing, visual cohesion and headset playtest.
 
 ## Acceptance tests
 - Play each milestone with mouse and keyboard alone and separately in immersive VR. Verify shared placement, removal, cover, combat and match rules as they become available.
