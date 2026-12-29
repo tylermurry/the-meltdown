@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>The Meltdown · Snow Fort</title>
+  </head>
+  <body>
+    <main id="stage" aria-label="Snow fort scene"></main>
+    <header>
+      <h1><small>The</small>Meltdown</h1>
+    </header>
+    <button id="fight" disabled>Snowball fight</button>
+    <div id="tally" role="status" hidden></div>
+    <canvas id="scoreboard" width="960" height="300" hidden></canvas>
+    <div id="match" hidden>
+      <div id="matchTag"></div>
+      <h2 id="matchTitle"></h2>
+      <div id="summary"></div>
+      <div id="levels" aria-label="Difficulty"></div>
+      <button id="startMatch">Start match</button>
+    </div>
+    <div id="training">
+      <span id="lesson"></span><i></i><span><kbd>A</kbd> <kbd>D</kbd> Move</span
+      ><span><kbd>Space</kbd> Duck</span><button id="restart">Restart</button>
+    </div>
+    <button id="build" disabled>
+      <svg viewBox="0 0 24 24">
+        <path d="M2 11h20v9H2zM12 11v9M7 11V3h10v8" /></svg
+      >Build fort
+    </button>
+    <button id="vr" disabled>
+      <svg viewBox="0 0 24 24">
+        <path
+          d="M5 5h14q3 0 3 4v7q0 4-5 2l-3-3q-2-2-4 0l-3 3q-5 2-5-2V9q0-4 3-4Z"
+        />
+        <path d="M7 10v1m10-1v1" /></svg
+      >Enter VR
+    </button>
+    <div id="note" role="status">Drawing the snow…</div>
+    <footer>
+      <div id="hint">
+        <svg viewBox="0 0 24 24">
+          <rect x="5" y="2" width="14" height="20" rx="7" />
+          <path d="M12 6v4" /></svg
+        >Drag to orbit <b>·</b> Scroll to zoom
+      </div>
+      <div id="tools">
+        <span id="guide" role="status"></span>
+        <div>
+          <span id="count"></span><i></i
+          ><button id="remove" aria-pressed="false">Remove</button><i></i
+          ><button id="reset">Reset fort</button>
+        </div>
+      </div>
+      <nav aria-label="Scene controls">
+        <button aria-label="Previous view" id="prev">
+          <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+        <button id="view">Front view</button>
+        <button aria-label="Next view" id="next">
+          <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+        <i></i>
+        <button id="ink" aria-expanded="false">
+          <svg viewBox="0 0 24 24">
+            <path d="m3 21 1-6L17 2l5 5-13 13zM14 5l5 5M4 15l5 5" /></svg
+          ><span>Ink outline</span
+          ><svg width="15" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <section hidden>
+          <button>Ink outline</button><button>Line details</button
+          ><button>No outline</button>
+        </section>
+      </nav>
+      <button id="full" aria-label="Toggle fullscreen">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+        </svg>
+      </button>
+    </footer>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

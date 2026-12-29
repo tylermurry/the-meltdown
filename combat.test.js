@@ -1,0 +1,126 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Vector3 as V, Box3, Group, Sphere } from 'three'
+import { flight, lob, throwVelocity, crossedTarget, contact } from './combat.js'
+import { Fort } from './fort.js'
+import { makeCast } from './motion.js'
+const head = new V(0, 1.6, 3.1)
+test('lob reaches the aimed point and curves above its chord', () => {
+  const start = new V(0, 1.2, 3),
+    goal = new V(-0.8, 1.3, 0)
+  const velocity = lob(start, goal, 0.53)
+  assert.ok(flight(start, velocity, 0.53).distanceTo(goal) < 1e-6)
+  assert.ok(flight(start, velocity, 0.265).y > 1.25)
+})
+test('recent controller samples determine throw direction and speed, slow releases use aim', () => {
+  const start = new V(0, 1.2, 2.7),
+    forward = new V(0, 0, -1)
+  const slow = throwVelocity(start, [], forward)
+  const swing = throwVelocity(
+    start,
+    [
+      { time: 0, point: new V(0.16, 1, 3) },
+      { time: 0.06, point: start },
+    ],
+    forward,
+  )
+  assert.ok(swing.x < 0 && swing.y > 0 && swing.z < slow.z)
+  assert.ok(flight(start, slow, 0.54).distanceTo(new V(0, 1.2, -0.3)) < 1e-6)
+})
+test('standing takes a hit, moving the head sideways or down clears the shot', () => {
+  const fort = new Fort()
+  const hit = (player, y = 1.5) =>
+    contact(new V(0, y, 0), new V(0, y, 4), true, player, fort, [])
+  assert.equal(hit(head).kind, 'player')
+  assert.equal(hit(head, 1.38).kind, 'playerBody')
+  assert.equal(hit(head, 0.92).kind, 'playerBody')
+  assert.equal(hit(head, 1.6).kind, 'player')
+  assert.equal(hit(new V(0.15, 1.75, 3.1), 1.6), null)
+  assert.equal(hit(new V(0.44, 1.6, 3.1)), null)
+  assert.equal(hit(new V(0, 0.83, 3.1)), null)
+  for (let i = 0; i < 5; i++) fort.place(fort.next(2), head)
+  assert.equal(hit(head).kind, 'cover')
+  fort.remove(4)
+  assert.equal(hit(head).kind, 'player')
+})
+test('shots stop at either wall before reaching a target', () => {
+  const fort = new Fort()
+  const shot = (wall = []) =>
+    contact(new V(0, 1.2, 3), new V(-0.9, 1.2, 0), false, head, fort, wall, [
+      { face: new Sphere(new V(-0.9, 1.2, 0), 0.185) },
+    ])
+  assert.equal(shot().kind, 'opponent')
+  const wall = [new Box3(new V(-1, 0, 0.3), new V(1, 1.3, 0.8))]
+  assert.equal(shot(wall).kind, 'wall')
+  for (let i = 0; i < 4; i++) fort.place(fort.next(1), head)
+  assert.equal(shot(wall).kind, 'cover')
+})
+
+test('a hit pauses only its owner for one second after the last impact', () => {
+  const actors = [-1, 0, 1].map((x) => ({
+    x,
+    z: 0,
+    height: 1,
+    waist: 0.5,
+    head: new Group(),
+    torso: new Group(),
+  }))
+  const props = { glove: new Group(), shoe: new Group() }
+  const cast = makeCast(new Group(), { actors, props }, () => new Group())
+  const active = cast.update(0, 0, 0.3, 0, head)
+  const center = active.face.center
+  const aim = (x, y) =>
+    contact(
+      center.clone().add(new V(x, y, 1)),
+      center.clone().add(new V(x, y, -1)),
+      false,
+      head,
+      new Fort(),
+      [],
+      cast.kids,
+    )
+  assert.equal(aim(0, 0).target, active)
+  assert.equal(aim(0.17, 0).target, active)
+  assert.equal(aim(0.15, 0.15), null)
+  assert.equal(aim(0, 0.23), null)
+  assert.equal(aim(0, -0.45).kind, 'opponentBody')
+  const hand = active.ball.position.clone()
+  const neighbor = actors[1].torso.position.clone()
+  assert.equal(active.hit(0), active.ball)
+  assert.equal(active.ball.visible, false)
+  cast.update(0.5, 0.5, 0.3, 0, head)
+  assert.ok(active.ball.position.equals(hand))
+  assert.ok(!actors[1].torso.position.equals(neighbor))
+  assert.equal(active.hit(0.5), null)
+  cast.update(1.49, 0.99, 0.3, 0, head)
+  assert.ok(active.paused(1.49))
+  assert.ok(active.ball.position.equals(hand))
+  cast.update(1.51, 0.02, 3.18, 0, head)
+  assert.ok(!active.paused(1.51))
+  assert.ok(!active.ball.position.equals(hand))
+  assert.equal(active.ball.visible, false)
+  assert.equal(cast.kids[2].hit(1.51), null)
+  assert.ok(!active.paused(1.51))
+  cast.update(2.6, 1.09, 2.09, 0, head)
+  assert.equal(active.ball.visible, true)
+  active.release()
+  assert.equal(active.hit(2.6), null)
+  cast.update(0, 0, 3.2, 0, head)
+  assert.ok(!cast.update(0.1, 0.1, 3.1, 1, head).paused(0.1))
+})
+
+test('a rival dodge requires crossing the original target, not just missing', () => {
+  const kid = {
+    face: new Sphere(new V(0, 1.4, 0), 0.185),
+    body: new Box3(new V(-0.16, 0, -0.15), new V(0.16, 1.18, 0.15)),
+  }
+  const snapshot = [{ kid, face: kid.face.clone(), body: kid.body.clone() }]
+  kid.face.center.x = 0.65
+  kid.body.translate(new V(0.65, 0, 0))
+  const shot = (x, y, z) =>
+    crossedTarget(new V(x, y, 2), new V(x, y, z), snapshot)
+  assert.equal(shot(0, 1.4, -1), kid)
+  assert.equal(shot(0, 0.8, -1), kid)
+  assert.equal(shot(0, 1.4, 0.4), null)
+  assert.equal(shot(-0.5, 1.4, -1), null)
+})

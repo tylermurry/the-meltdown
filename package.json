@@ -1,0 +1,24 @@
+{
+  "name": "the-meltdown",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test fort.test.js combat.test.js match.test.js && node check.mjs && node play.mjs && node fight-check.mjs && node match-check.mjs",
+    "dev": "vite",
+    "quest": "vite --host --mode quest",
+    "build": "vite build"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/kalam": "^6.0.0",
+    "@fontsource/permanent-marker": "^6.0.0",
+    "@iwsdk/core": "^1.3.0",
+    "three": "npm:super-three@0.185.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "iwer": "^2.10.0",
+    "playwright": "^1.66.1",
+    "vite": "^8.4.6"
+  }
+}

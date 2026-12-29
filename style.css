@@ -1,0 +1,502 @@
+@import '@fontsource/permanent-marker/latin-400.css';
+@import '@fontsource/kalam/latin-700.css';
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #dce9ef;
+  color: #171921;
+  overflow: hidden;
+  font:
+    700 17px Kalam,
+    sans-serif;
+}
+canvas {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+canvas:active {
+  cursor: grabbing;
+}
+header,
+#vr,
+footer,
+#note {
+  position: fixed;
+}
+header {
+  top: 4%;
+  left: 3%;
+  transform: rotate(-6deg);
+  pointer-events: none;
+}
+h1 {
+  font: 400 clamp(34px, 5.3vw, 92px)/0.88 'Permanent Marker';
+  letter-spacing: -0.06em;
+  margin: 0;
+  text-shadow: 2px 3px ivory;
+  text-transform: uppercase;
+}
+small {
+  font-size: 0.48em;
+  letter-spacing: -0.035em;
+  display: block;
+  margin-left: 6%;
+}
+h1:after {
+  content: '';
+  display: block;
+  background: #ee4826;
+  height: 0.13em;
+  clip-path: polygon(
+    0 53%,
+    40% 5%,
+    100% 66%,
+    75% 70%,
+    88% 100%,
+    32% 56%,
+    2% 99%
+  );
+  transform: rotate(-1deg);
+  margin-top: 0.06em;
+}
+button,
+nav,
+section,
+#note {
+  background: #fffef5;
+  border: 2.5px solid #161820;
+  border-radius: 15px 12px 16px 11px;
+  box-shadow: 2px 3px #161820;
+}
+button,
+nav,
+#hint,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  gap: 9px;
+  padding: 10px 13px 7px;
+  white-space: nowrap;
+}
+svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  margin-bottom: 3px;
+}
+#vr {
+  right: 3%;
+  top: 5%;
+  background: #ff5836;
+  font: 400 20px 'Permanent Marker';
+  transform: rotate(2deg);
+  padding: 10px 19px;
+}
+#vr svg {
+  width: 26px;
+  height: 26px;
+}
+footer {
+  bottom: 4%;
+  width: 100%;
+  pointer-events: none;
+}
+footer > * {
+  pointer-events: auto;
+}
+#full,
+#hint {
+  position: absolute;
+}
+#full {
+  right: 3%;
+  padding: 12px 12px 9px;
+}
+#hint {
+  left: 3%;
+  gap: 7px;
+  font-size: 16px;
+}
+#hint svg {
+  width: 17px;
+}
+nav {
+  position: relative;
+  padding: 3px;
+}
+nav button {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+#view {
+  min-width: 104px;
+  padding-inline: 0;
+}
+#ink svg:last-child {
+  width: 16px;
+}
+i {
+  background: currentColor;
+  width: 2px;
+  height: 23px;
+  transform: rotate(4deg);
+}
+section {
+  position: absolute;
+  bottom: 115%;
+  right: 0;
+  padding: 5px;
+}
+section button {
+  width: 100%;
+}
+button:hover,
+#vr:hover {
+  background: #ffde96;
+}
+button:active {
+  translate: 1px 2px;
+}
+#note {
+  top: 16%;
+  right: 3%;
+  max-width: min(320px, 90%);
+  padding: 10px 16px;
+}
+#note:empty {
+  display: none;
+}
+@media (max-width: 900px) {
+  #hint {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  #full {
+    display: none;
+  }
+  #vr {
+    font-size: 15px;
+    padding: 6px 10px;
+  }
+  nav {
+    font-size: 15px;
+  }
+  nav button {
+    padding-inline: 8px;
+  }
+}
+@media (min-aspect-ratio: 17/10) {
+  h1 {
+    font-size: 8vh;
+  }
+}
+#build {
+  position: fixed;
+  top: 5%;
+  right: calc(3% + 167px);
+  transform: rotate(-2deg);
+  font: 400 20px 'Permanent Marker';
+  padding: 10px 17px;
+}
+#tools,
+.building nav,
+.building #hint {
+  display: none;
+}
+.building #tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-direction: column;
+}
+#guide,
+#tools div {
+  display: flex;
+  align-items: center;
+  padding: 6px 15px 3px;
+  border: 2px solid #191923;
+  background: #fffef5;
+  border-radius: 14px 11px;
+  box-shadow: 2px 3px #191923;
+  gap: 12px;
+}
+#guide {
+  transform: rotate(-1deg);
+}
+#tools div {
+  padding: 0 4px 0 16px;
+}
+#tools button {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+#tools button:enabled:hover {
+  background: #ffde96;
+}
+#tools button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.building canvas {
+  cursor: crosshair;
+}
+.building canvas.carrying {
+  cursor: grabbing;
+}
+@media (max-width: 680px) {
+  #build,
+  #vr {
+    font-size: 14px;
+    padding: 7px 9px;
+  }
+  #build {
+    right: calc(3% + 117px);
+  }
+  #build svg {
+    display: none;
+  }
+  #tools {
+    font-size: 14px;
+  }
+  #guide {
+    max-width: 88vw;
+    text-align: center;
+  }
+  header {
+    top: 12%;
+  }
+  #full {
+    display: none;
+  }
+}
+.building header {
+  display: none;
+}
+.building #guide {
+  position: fixed;
+  top: 5%;
+  left: 3%;
+  padding: 10px 15px 7px;
+}
+@media (max-width: 770px) {
+  .building #guide {
+    top: 15%;
+    font-size: 14px;
+  }
+}
+
+#tools #remove[aria-pressed='true'] {
+  background: #ff9766;
+}
+@media (max-width: 390px) {
+  #tools div {
+    gap: 6px;
+    padding-left: 8px;
+  }
+  #tools button {
+    padding-inline: 7px;
+  }
+}
+#fight {
+  position: fixed;
+  right: calc(3% + 344px);
+  top: 5%;
+  font: 400 20px 'Permanent Marker';
+  padding: 10px 17px;
+  transform: rotate(1deg);
+  background: #ffde96;
+}
+#fight:hover {
+  background: #fffef5;
+}
+#training,
+#tally,
+.fighting header,
+.fighting nav,
+.fighting #hint {
+  display: none;
+}
+.fighting canvas {
+  cursor: crosshair;
+}
+.fighting #training {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: #fffef5;
+  border: 2.5px solid #191923;
+  box-shadow: 2px 3px #191923;
+  border-radius: 13px 16px 12px 15px;
+  padding: 10px 18px 7px;
+}
+.fighting #training {
+  bottom: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+kbd {
+  font: inherit;
+  border: 1.5px solid;
+  border-radius: 6px;
+  display: inline-block;
+  line-height: 1;
+  padding: 5px 6px 2px;
+  background: #ffde96;
+}
+@media (max-width: 1050px) {
+  .building #guide,
+  .fighting #scoreboard {
+    top: 14%;
+  }
+  #fight,
+  #vr,
+  #build {
+    font-size: 16px;
+    padding: 8px 10px;
+  }
+  #build {
+    right: calc(3% + 130px);
+  }
+  #fight {
+    right: calc(3% + 262px);
+  }
+}
+@media (max-width: 740px) {
+  #fight,
+  #vr,
+  #build {
+    font-size: 13px;
+    padding: 7px;
+  }
+  #build {
+    right: calc(3% + 104px);
+  }
+  #fight {
+    right: calc(3% + 201px);
+  }
+  #build svg {
+    display: none;
+  }
+  .fighting #training {
+    gap: 6px;
+    font-size: 13px;
+    flex-wrap: wrap;
+    width: max-content;
+    max-width: 95%;
+    justify-content: center;
+  }
+  #training i {
+    display: none;
+  }
+  #lesson {
+    width: 100%;
+    text-align: center;
+  }
+  header {
+    top: 14%;
+  }
+}
+
+#match[hidden],
+#scoreboard[hidden],
+.fighting:has(#match:not([hidden])) #training {
+  display: none;
+}
+#scoreboard {
+  position: fixed;
+  left: 2.6%;
+  top: 3.5%;
+  width: min(338px, 86vw);
+  pointer-events: none;
+  transform: rotate(-1deg);
+}
+#match {
+  position: fixed;
+  left: 50%;
+  bottom: 5%;
+  transform: translateX(-50%);
+  width: min(460px, 90vw);
+  box-sizing: border-box;
+  max-height: 76vh;
+  overflow: auto;
+  text-align: center;
+  background: #fffef5;
+  border: 3px solid;
+  border-radius: 24px 16px 22px 18px;
+  padding: 18px 24px 22px;
+  box-shadow: 5px 6px #171921;
+}
+#matchTag {
+  color: #b4351e;
+  text-transform: uppercase;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+}
+#match h2 {
+  font: 400 clamp(28px, 4.5vw, 40px)/1.15 'Permanent Marker';
+  margin: 3px 0 7px;
+}
+#summary {
+  white-space: pre-line;
+  line-height: 1.32;
+}
+#levels:not([hidden]) {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+#levels button {
+  flex: 1;
+  padding: 7px 5px 4px;
+}
+#levels [aria-pressed='true'] {
+  background: #ffdf95;
+  transform: rotate(-2deg);
+}
+#startMatch {
+  width: 100%;
+  margin: 16px auto 0;
+  background: #ff5938;
+  font: 400 22px 'Permanent Marker';
+}
+#restart {
+  font-size: 15px;
+  padding: 4px 10px 2px;
+  pointer-events: auto;
+}
+#match button:hover,
+#restart:hover {
+  box-shadow: 3px 4px;
+  transform: translateY(-2px);
+}
+@media (max-width: 740px) {
+  #match {
+    padding: 14px;
+  }
+  #levels button {
+    font-size: 15px;
+  }
+  .fighting #scoreboard {
+    top: 13%;
+    width: 255px;
+  }
+}
