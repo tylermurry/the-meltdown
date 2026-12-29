@@ -12,6 +12,8 @@ import {
   crossedTarget,
   radius,
   hitPause,
+  rivalZ,
+  throwTime,
 } from './combat.js'
 
 const V = T.Vector3,
@@ -83,7 +85,7 @@ export function makeFight(world, builder, art) {
   const group = new T.Group()
   group.visible = false
   scene.add(group)
-  const cast = makeCast(group, art, ball)
+  const cast = makeCast(group, art, ball, rivalZ)
   const splat = snowSplat(group)
   const held = ball(radius),
     guide = new T.Group()
@@ -104,13 +106,16 @@ export function makeFight(world, builder, art) {
   const streaks = new T.LineSegments(burst, pen)
   group.add(streaks)
   const warning = caption('Incoming!', true)
-  warning.scale.set(1.12, 0.24, 1)
+  warning.scale.set(1.72, 0.36, 1)
   warning.position.set(-0.9, 1.95, 0)
   const help = caption('Trigger low • B/Y restart • A/X build')
   help.scale.set(1.45, 0.3, 1)
   help.position.set(0, 1.08, 1.22)
   const match = new Match()
-  const ui = matchUI(group, match, startMatch, restart)
+  const ui = matchUI(group, match, startMatch, restart, (count) => {
+    cast.select(count)
+    cast.update(0, 0, 3.2, 0, head)
+  })
   let blueprint = []
   const labels = {
     opponent: 'Bullseye! +5',
@@ -228,7 +233,7 @@ export function makeFight(world, builder, art) {
     clearHand()
     keys.clear()
     pressed.clear()
-    art.resetWall()
+    art.resetWall(mode ? rivalZ : 0)
     now = turn = lastDesktop = lastXR = 0
     pausedUntil = 0
     for (const mesh of drops) mesh.visible = false
@@ -244,7 +249,10 @@ export function makeFight(world, builder, art) {
     group.visible = !!mode
     art.still.visible = !mode
     splat.reset()
-    if (mode) cast.update(0, 0, launchAt, 0, head)
+    if (mode) {
+      cast.select(match.tuning.opponents)
+      cast.update(0, 0, launchAt, 0, head)
+    }
     if (renderer.xr.isPresenting) world.player.position.x = 0
     streaks.visible = false
     warning.visible = false
@@ -367,7 +375,7 @@ export function makeFight(world, builder, art) {
         wall,
         cast.kids,
       )
-      if (!s.incoming && !s.evaded && next.z < 1.5) {
+      if (!s.incoming && !s.evaded && next.z < rivalZ + 1.5) {
         s.evaded = crossedTarget(
           s.mesh.position,
           hit?.point ?? next,
@@ -376,7 +384,10 @@ export function makeFight(world, builder, art) {
       }
       // Wait until the ball clears the whole lineup. Actual hits and blocks
       // take priority, even if another rival moved out of the way first.
-      if (s.evaded && ((!hit && next.z < -1.5) || hit?.kind === 'ground')) {
+      if (
+        s.evaded &&
+        ((!hit && next.z < rivalZ - 1.5) || hit?.kind === 'ground')
+      ) {
         feedback('rivalDodge', s.evaded.face.center)
         s.originalTargets = []
         s.evaded = null
@@ -459,8 +470,16 @@ export function makeFight(world, builder, art) {
 
   function showPath(velocity) {
     guide.visible = true
+    const duration = Math.min(
+      1.3,
+      (held.position.z - rivalZ) / Math.max(1, -velocity.z),
+    )
     for (const [i, dot] of guide.children.entries()) {
-      const p = flight(held.position, velocity, (i + 1) * 0.049)
+      const p = flight(
+        held.position,
+        velocity,
+        (duration * (i + 1)) / guide.children.length,
+      )
       dot.position.copy(p)
       dot.visible = p.y > 0
     }
@@ -487,17 +506,17 @@ export function makeFight(world, builder, art) {
       Math.min(94, (2 * Math.atan(0.61 / camera.aspect) * 180) / Math.PI),
     )
     camera.updateProjectionMatrix()
-    camera.lookAt(head.x * 0.7, 1.02, 0)
+    camera.lookAt(head.x * 0.7, 1.02, rivalZ)
     camera.updateMatrixWorld()
   }
   function desktopAim() {
     ray.setFromCamera(mouse, camera)
-    const goal = ray.ray.at(-head.z / ray.ray.direction.z, new V())
+    const goal = ray.ray.at((rivalZ - head.z) / ray.ray.direction.z, new V())
     held.position.copy(head).add(new V(0.18, -0.21, -0.34))
     held.lookAt(head)
     held.position.y -=
       0.18 * (1 - T.MathUtils.smoothstep(now - scoopTime, 0, 0.17))
-    const velocity = lob(held.position, goal, 0.53)
+    const velocity = lob(held.position, goal, throwTime)
     showPath(velocity)
     return velocity
   }

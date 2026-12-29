@@ -26,7 +26,7 @@ test('first side to reach 100 wins immediately, even with another hit pending', 
 })
 test('crossing 100 counts, full points are kept and replay clears both totals', () => {
   const m = new Match()
-  m.difficulty = 'Soft'
+  m.difficulty = 'Easy'
   m.start()
   for (let i = 0; i < 33; i++) m.record('rivalDodge')
   m.record('player')
@@ -35,13 +35,17 @@ test('crossing 100 counts, full points are kept and replay clears both totals', 
   m.start()
   assert.equal(m.phase, 'playing')
   assert.equal(m.winner, null)
-  assert.equal(m.difficulty, 'Soft')
+  assert.equal(m.difficulty, 'Easy')
   assert.deepEqual(m.scores, [0, 0])
 })
 test('each difficulty increases speed, frequency and accuracy', () => {
+  assert.deepEqual(
+    Object.values(difficulties).map((d) => d.opponents),
+    [1, 2, 5],
+  )
   for (const key of ['flight', 'cadence', 'lock', 'spread']) {
-    assert.ok(difficulties.Soft[key] > difficulties.Medium[key])
-    assert.ok(difficulties.Medium[key] > difficulties.Difficult[key])
+    assert.ok(difficulties.Easy[key] > difficulties.Medium[key])
+    assert.ok(difficulties.Medium[key] > difficulties.Hard[key])
   }
-  assert.ok(difficulties.Difficult.flight >= 0.85)
+  assert.ok(difficulties.Hard.flight >= 0.85)
 })

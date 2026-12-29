@@ -33,7 +33,7 @@ try {
   assert.equal(await p.textContent('#count'), '5 packed')
   await p.click('#fight')
   await phase('setup')
-  await p.click('#levels button:text("Difficult")')
+  await p.click('#levels button:text("Hard")')
   await p.click('#startMatch')
   await ready()
   await p.mouse.click(640, 470)
@@ -46,13 +46,13 @@ try {
   await p.click('#build')
   await p.click('#reset')
   await p.click('#fight')
-  await p.click('#levels button:text("Soft")')
+  await p.click('#levels button:text("Easy")')
   await p.screenshot({ path: 'review/Match.png' })
   await p.click('#startMatch')
   await ready()
-  await p.waitForTimeout(2300)
+  await p.waitForTimeout(2050)
   for (let i = 0; i < 28; i++) {
-    await p.mouse.click(440, 320)
+    await p.mouse.click(539, 368)
     await p.waitForTimeout(90)
     if ((await p.getAttribute('#tally', 'data-phase')) === 'final') break
   }
@@ -88,7 +88,7 @@ try {
   await press('b-button')
   await phase('setup')
   await press('b-button')
-  assert.equal(await p.textContent('#levels [aria-pressed=true]'), 'Difficult')
+  assert.equal(await p.textContent('#levels [aria-pressed=true]'), 'Hard')
   await press('trigger')
   await ready()
   await p.waitForFunction(

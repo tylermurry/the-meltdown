@@ -1,7 +1,12 @@
 import { Box3, Sphere, Vector3 as V, Ray } from 'three'
 
+import { ORIGIN_Z } from './fort.js'
+
+// Keep the player and their cover fixed. Move the opposing line back 3.1 m.
+export const rivalZ = -ORIGIN_Z
+export const throwTime = 0.76
 export const radius = 0.09
-export const faceRadius = 0.185
+export const faceRadius = 0.235
 export const hitPause = 1
 export const points = { body: 1, face: 5, dodge: 3 }
 const gravity = 1.55
@@ -29,16 +34,19 @@ export function throwVelocity(start, samples, forward) {
     if (v.length() > 12) continue
     if (-v.z > -swing.z) swing = v
   }
+  const range = Math.max(0.5, start.z - rivalZ)
   if (swing.z > -0.48) {
-    const goal = start.clone().addScaledVector(forward, 3)
-    return lob(start, goal, 0.54)
+    const goal = start
+      .clone()
+      .addScaledVector(forward, range / Math.max(0.7, -forward.z))
+    return lob(start, goal, throwTime)
   }
-  const speed = Math.min(9, 4 + 1.25 * swing.length())
+  const speed = Math.min(13, 6 + 1.6 * swing.length())
   const direction = swing.normalize()
   // Reduce the upward bias of a short underhand swing.
   direction.y *= 0.64
   direction.normalize().multiplyScalar(speed)
-  direction.y += (gravity * 1.5) / speed
+  direction.y += (gravity * range) / (2 * speed)
   return direction
 }
 

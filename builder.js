@@ -6,7 +6,6 @@ import {
   RISE,
   LEVELS,
   columns,
-  cell,
   canScoop,
   pulse,
 } from './fort.js'
@@ -145,16 +144,16 @@ export function makeBuilder(world) {
     return true
   }
   function aim(next, head, pad) {
-    target = next
     const valid = fort.valid(next, head)
-    pieces.preview(next, valid)
+    target = valid ? next : null
+    pieces.preview(target)
     if (valid && lastSnap !== next.key) pulse(pad)
     lastSnap = valid ? next.key : null
     message(
       valid
         ? 'Release to pack snow'
         : next
-          ? 'Choose a supported, empty slot'
+          ? 'Stack full · Try another column'
           : hold,
     )
   }
@@ -223,6 +222,7 @@ export function makeBuilder(world) {
         )
       if (
         surface >= 0 &&
+        fort.heights[surface] < LEVELS &&
         (!hit || hit.block.level === fort.heights[surface] - 1)
       ) {
         snap = fort.next(surface)
@@ -419,23 +419,27 @@ export function makeBuilder(world) {
       // Amplify horizontal reach so the wall can be built from one spot.
       const x = head.x + (grip.x - head.x) * 1.55
       const z = head.z + (grip.z - head.z) * 1.72 - 0.13
-      const level = Math.floor(Math.max(0, grip.y - 0.045) / RISE)
       if (grip.distanceTo(pickup) > 0.045) moved = true
+      // Horizontal reach selects the stack. Height comes from its support,
+      // so a raised hand cannot preview a floating or occupied cell.
+      if (!down && target) {
+        release(head)
+        continue
+      }
       let candidate = null
       if (
         moved &&
         target &&
         lastSnap !== null &&
         Math.abs(target.center.x - x) < STEP / 2 + 0.04 &&
-        Math.abs(target.center.z - z) < STEP / 2 + 0.04 &&
-        Math.abs(target.center.y + 0.045 - grip.y) < RISE / 2 + 0.035
+        Math.abs(target.center.z - z) < STEP / 2 + 0.04
       ) {
         candidate = target
-      } else if (moved && grip.y >= -0.05 && level < LEVELS) {
+      } else if (moved && grip.y >= -0.05) {
         const index = columns.findIndex(
           (c) => Math.abs(c.x - x) <= STEP / 2 && Math.abs(c.z - z) <= STEP / 2,
         )
-        if (index >= 0) candidate = cell(index, level)
+        if (index >= 0) candidate = fort.next(index)
       }
       aim(candidate, head, source.gamepad)
       if (!down) release(head)

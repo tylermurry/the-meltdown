@@ -3,7 +3,7 @@
 [Match setup](review/Match.png) · [Desktop scoreboard](review/Hit.png) · [Emulated VR scoreboard](review/Emulated-throw.png) · [Desktop results](review/Results.png) · [Emulated VR results](review/VR-results.png)
 
 - Logic tests cover a 99–99 finish, a winning hit that takes the score to 104, late impacts, replay and difficulty tuning.
-- Browser tests exercise both sides reaching 100 using the normal scoring rules. The desktop player wins with face hits. The emulated Quest player stays stationary on Difficult until the rivals win. Both tests replay at 0–0.
+- Browser tests exercise both sides reaching 100 using the normal scoring rules. The desktop player wins with face hits. The emulated Quest player stays stationary on Hard until the rivals win. Both tests replay at 0–0.
 - The desktop restart test restores a damaged five-block stack. A physical Quest 3 was unavailable. Verify stereo readability, controller comfort and frame pacing on hardware.
 
 # Snowball combat • Milestone 3
@@ -16,7 +16,7 @@
 - In Chrome, a mouse throw hit a target, an incoming shot hit the stationary player and crouching after the next launch produced a dodge. A second dodge used lateral keyboard movement. A ten-block wall intercepted outgoing and incoming shots and had eight blocks left. The [rival wall](review/Breach.png) also lost a block on impact.
 - IWER switched between building and combat, registered a slow aimed release with the right controller and a moving left-hand throw, and avoided a shot by moving the headset laterally. The next hit triggered the snow splat and a left-thumbstick strafe avoided a later shot. These are emulated tests.
 - On a physical Quest 3, check both hands, trigger pickup height, wrist velocity, haptics and frame pacing. Verify that the wind-up and flight give enough time to lean or duck comfortably at different heights. A physical headset was unavailable for this pass.
-- All three opponents take turns attacking. Their head, body and lower-body hit volumes follow their poses. Milestone 4 restores each fort at the start of a match. Collision uses simplified body and block volumes.
+- One, two or five opponents attack depending on difficulty. The new combat baseline is 6.2 metres. Their head, body and lower-body hit volumes follow their poses. Milestone 4 restores each fort at the start of a match. Collision uses simplified body and block volumes.
 
 # Fort building • Milestone 2
 
@@ -25,7 +25,7 @@
 - [Desktop removal](review/Remove.png) and [emulated VR removal](review/Emulated-remove.png) highlight a single target. Tests cover the desktop toggle, right-click, VR aim cancellation and release, settling and rebuilding.
 - Both forts now mask the outline against the entire wall using the stencil buffer. Check the exterior ink and softly shaded interior on physical hardware.
 - Desktop automation built a 13-block wall with side returns, rejected direct clicks, drags starting on slots and off-grid releases, verified edge drops and stacking, preserved blocks across scene changes and reset the grid.
-- IWER exercised both grip buttons and poses. A high pickup and an unsupported release placed nothing. Moving between two valid slots then stacking with the other hand produced exactly three 38 ms pulse requests and two packed blocks.
+- IWER exercised both grip buttons and poses. High pickups were rejected. A raised hand after pickup placed the bottom course. A low hand on an occupied column snapped to the next supported course. The test also checked haptics and removal.
 - Logic tests checked the pickup area, occupied and unsupported cells, player overlap, capacity, reset and nearest cover intersection. Collision uses boxes approximating the rounded snow. There are no live projectiles in this milestone.
 - Production build and art review regression passed. Vite still flags large bundles and Chrome reports a resize warning during emulated XR exit.
 - Physical Quest 3 checks remain open. Verify floor alignment, comfortable reach to both returns, visible cubes and previews in stereo, vibration strength, and frame pacing after filling the grid. In particular, check that reaching low does not require touching the floor. IWER validates requests but cannot establish tactile feedback or comfort.

@@ -38,7 +38,7 @@ function label(ctx, text, x, y, size, color = ink) {
   ctx.fillStyle = color
   ctx.fillText(text, x, y, ctx.canvas.width - 65)
 }
-export function matchUI(group, match, start, restart) {
+export function matchUI(group, match, start, restart, preview) {
   const menu = $('match'),
     levels = $('levels'),
     canvas = $('scoreboard')
@@ -71,13 +71,21 @@ export function matchUI(group, match, start, restart) {
     panel.visible = mode === 'xr' && !playing
     if (!mode || playing) return
     const setup = match.phase === 'setup'
+    const count = match.tuning.opponents
+    if (setup) preview(count)
     const [you, rivals] = match.scores
     const title = setup
       ? 'Snowball fight'
       : match.winner === 0
         ? 'You win!'
         : 'Rivals win!'
-    const tag = setup ? 'First to ' + winningScore + ' points' : 'Final score'
+    const tag = setup
+      ? 'First to ' +
+        winningScore +
+        ' points  ·  ' +
+        count +
+        (count === 1 ? ' rival' : ' rivals')
+      : 'Final score'
     const recap = setup
       ? ['Body +1   ·   Face +5   ·   Dodge +3']
       : [`You  ${you}    –    ${rivals}  Rivals`]

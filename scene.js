@@ -770,6 +770,68 @@ export function build(scene) {
   const stillParts = cast()
   for (const [name, parts] of stillParts)
     layers[name].splice(-parts.length, parts.length)
+  // Extra flankers only join Hard matches. Share the coat patterns while
+  // giving each a separate face, silhouette and animation rig.
+  function flanker(x, z, height, cap) {
+    const coat = actors[cap ? 1 : 2]
+    const face = splitParts(() =>
+      localParts(
+        (g) => g.rotateZ(0.11).translate(0, 1.351, 0),
+        () => {
+          ball(paper, 0, 0, 0, 0.23, 0.235, 0.219, 0.014)
+          for (const s of [-1, 1]) {
+            ball(black, s * 0.086, 0.015, 0.207, 0.015, 0.02, 0.015, 0)
+            ball(paper, s * 0.232, -0.015, 0, 0.043, 0.055, 0.039, 0.009)
+          }
+          ball(paper, 0, -0.04, 0.22, 0.042, 0.034, 0.045, 0.008)
+          stroke(
+            [
+              [-0.085, -0.104, 0.184],
+              [0, -0.137, 0.18],
+              [0.086, -0.095, 0.186],
+            ],
+            0.009,
+            black,
+            false,
+          )
+          if (cap) {
+            ball(paper, 0, 0.15, 0, 0.249, 0.15, 0.229, 0.012)
+            ball(black, 0, 0.096, 0, 0.261, 0.043, 0.237, 0)
+            ball(paper, 0.056, 0.106, 0.205, 0.235, 0.022, 0.135, 0.009)
+            ball(black, 0, 0.303, 0, 0.034, 0.022, 0.034, 0)
+          } else {
+            ball(black, 0, 0.112, -0.066, 0.247, 0.181, 0.212, 0)
+            for (const s of [-1, 1]) {
+              ball(black, s * 0.198, 0.247, -0.05, 0.115, 0.114, 0.118, 0)
+              ball(
+                black,
+                s * 0.106,
+                0.145,
+                0.137,
+                0.135,
+                0.055,
+                0.067,
+                0,
+                -s * 0.55,
+              )
+            }
+            box(paper, 0, 0.131, 0.004, 0.493, 0.072, 0.456, 0.035, 0.009)
+          }
+        },
+      ),
+    )
+    actors.push({
+      x,
+      z,
+      height,
+      waist: coat.waist,
+      baseX: 0,
+      body: coat.body,
+      face,
+    })
+  }
+  flanker(2.86, -0.21, 0.96, true)
+  flanker(-3.48, -0.25, 1.06, false)
   const glove = splitParts(() => mitten(0, 0, 0, 0, 1))
   const shoe = splitParts(() =>
     ball(paper, 0, 0, 0, 0.112, 0.06, 0.125, 0.013, 0.1),
@@ -986,7 +1048,7 @@ export function build(scene) {
       bounds
         .copy(shape.boundingBox)
         .expandByScalar(0.09)
-        .translate(new V(0, -dy, 0))
+        .translate(new V(0, -dy, meshes.wall.position.z))
       const settle = (g) => (dy ? g.clone().translate(0, -dy, 0) : g)
       parts.wall.push(settle(shape))
       parts.border.push(settle(border))
@@ -1008,7 +1070,11 @@ export function build(scene) {
     wall.splice(index, 1)
     rebuildWall()
   }
-  function resetWall() {
+  function resetWall(z = 0) {
+    const offset = new V(0, 0, z - meshes.wall.position.z)
+    for (const mesh of Object.values(meshes)) mesh.position.z = z
+    splatter.position.z = z
+    for (const bounds of wall) bounds.translate(offset)
     if (wall.length === bricks.length) return
     wall.splice(0, wall.length, ...bricks.map((b) => b.bounds))
     rebuildWall()

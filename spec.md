@@ -27,13 +27,13 @@ Build a tiny immersive VR scene **before gameplay**:
 - On placement, convert the block visually to a rounded, irregular, hand-packed snow clump; blend seams enough that the finished fort does not look like a Minecraft wall.
 - Outline the outside of each fort. Keep soft shading and hand-drawn details inside the silhouette.
 - Blocks persist and provide cover until removed. On desktop, right-click or use Remove and click. In VR, hold the trigger to aim and release over a highlighted block. Blocks above a removed one settle down one level.
-- Prevent invalid placement, floating unsupported blocks, and collisions with the player.
+- Snap to the next supported layer in the selected column. Show a blue preview only for a valid placement. Prevent unsupported blocks and collisions with the player.
 - Keep interaction simple: no resource inventory, recipes, crafting menus, or structural simulation.
 
 ### 3. Snowball combat
 - Grab snow and form an ordinary throwable snowball, with a clear distinction between build-block and snowball actions (prototype simple controller gesture or input selection and test ergonomics).
 - Throw with mouse aiming and release on desktop or tracked controller velocity in VR; use predictable, forgiving projectile physics and clear impact feedback.
-- One AI opponent or scripted thrower is sufficient; no networking needed.
+- The opposing line starts 6.2 metres away. Keep the player and their fort within the same reach on both platforms.
 - Incoming projectiles must be readable and slow enough to physically duck or lean away, yet fast enough to feel exciting.
 - On desktop, movement and crouch controls move the same hit volume. In VR, real headset position determines whether a projectile hits the player's head/body hit volume; moving the head/body out of its path avoids damage. Avoid an automatic button-dodge mechanic.
 - A body hit earns 1 point. A face hit earns 5 points and makes the target drop any held snowball and pause for one second. A successful dodge earns 3 points. Show both scores on desktop and in VR.
@@ -43,7 +43,7 @@ Build a tiny immersive VR scene **before gameplay**:
 ### 4. First to 100 and difficulty
 - One continuous match starts at 0–0. The first side to reach or exceed **100 points** wins immediately. Keep the full value of the winning action.
 - Show both scores and progress toward 100 on desktop and in VR. Show the winner and final scores with an option to replay.
-- Three difficulty settings named **Soft**, **Medium**, and **Difficult**.
+- Use one rival on **Easy**, two on **Medium**, and five on **Hard**.
 - Tune opponent throw speed, cadence, and aim by difficulty. All settings must retain a fair, physically dodgeable window.
 
 ## Explicitly post-MVP
@@ -70,7 +70,7 @@ Build a tiny immersive VR scene **before gameplay**:
 - A player can evade by moving or crouching on desktop and physically ducking or leaning in VR.
 - A body hit adds 1, a face hit adds 5 and a dodge adds 3. Blocks earn no points.
 - Verify both exact and over-100 wins. Later impacts cannot change the result. Replay resets scores and forts.
-- Soft, Medium and Difficult produce noticeably different but fair attacks.
+- Easy, Medium and Hard produce noticeably different but fair attacks.
 - No persistent motion sickness triggers or sustained severe frame-rate drops in target headset playtests.
 
 ## Engineering notes and decisions to validate

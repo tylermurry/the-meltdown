@@ -23,17 +23,19 @@ try {
   await page.evaluate(() => document.fonts.ready)
   await page.click('#fight')
   await page.click('#startMatch')
-  await page.mouse.click(280, 455)
-  await page.waitForTimeout(900)
+  await page.waitForTimeout(850)
+  await page.screenshot({ path: 'review/Scoop.png' })
+  await page.waitForTimeout(350)
+  await page.mouse.click(544, 430)
+  await page.waitForTimeout(870)
   assert.match(await page.textContent('#tally'), /^You  1   \/   Rivals  0$/)
   console.log('Desktop torso point passed')
-  await page.screenshot({ path: 'review/Scoop.png' })
-  await page.mouse.move(440, 320)
+  await page.mouse.move(539, 368)
   await page.mouse.down()
-  await page.waitForTimeout(1430)
+  await page.waitForTimeout(150)
   await page.screenshot({ path: 'review/Aim.png' })
   await page.mouse.up()
-  await page.waitForTimeout(810)
+  await page.waitForTimeout(1060)
   await page.screenshot({ path: 'review/Hit.png' })
   await page.waitForTimeout(650)
   assert.equal(await page.getAttribute('#tally', 'data-throws'), '0')
@@ -55,7 +57,7 @@ try {
   )
   await waitForScore(6, 5)
   await page.mouse.up()
-  await page.mouse.click(440, 320)
+  await page.mouse.click(539, 368)
   assert.equal(await page.getAttribute('#tally', 'data-launched'), '2')
   assert.match(await page.textContent('#lesson'), /Recovering/)
   console.log('Desktop disarm and pause passed')
@@ -84,7 +86,7 @@ try {
   await page.mouse.up()
   assert.equal(await page.getAttribute('#tally', 'data-launched'), '15')
   console.log('Rapid off-target releases passed')
-  await page.mouse.click(840, 485)
+  await page.mouse.click(734, 451)
   await page.waitForFunction(
     () => document.querySelector('#tally').dataset.blocks === '1',
     null,
@@ -151,9 +153,9 @@ try {
     device.controllers.right.position.set(-0.27, 1.28, -0.39)
     device.controllers.right.quaternion.set(
       0,
-      0.11,
+      0.055,
       0,
-      Math.sqrt(1 - 0.11 ** 2),
+      Math.sqrt(1 - 0.055 ** 2),
     )
   })
   await page.waitForTimeout(1580)
@@ -181,7 +183,7 @@ try {
     c.position.set(-0.16, 1.29, -0.18)
     for (let i = 0; i < 9; i++) await frame()
     for (let i = 1; i <= 5; i++) {
-      c.position.set(-0.16 - 0.0094 * i, 1.29, -0.18 - 0.05 * i)
+      c.position.set(-0.16 - 0.0046 * i, 1.29, -0.18 - 0.05 * i)
       await frame()
     }
     c.updateButtonValue('trigger', 0)

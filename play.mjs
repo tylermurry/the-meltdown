@@ -210,8 +210,10 @@ try {
   await checkCount(0)
   await pose(0.18, 0.17, -0.21, 1)
   await pose(0.02, 0.53, -0.56, 1)
+  // A high grip on an empty column should place its first layer.
   await pose(0.02, 0.53, -0.56, 0)
-  await checkCount(0)
+  await checkCount(1)
+  await page.evaluate(() => document.querySelector('#reset').click())
   await pose(0.18, 0.17, -0.21, 1)
   await pose(0.02, 0.18, -0.56, 1)
   await pose(0.23, 0.18, -0.56, 1)
@@ -220,10 +222,11 @@ try {
   await pose(0.23, 0.36, -0.56, 0)
   await checkCount(1)
   await pose(-0.18, 0.17, -0.21, 1, 'left')
-  await pose(0.23, 0.45, -0.56, 1, 'left')
+  await pose(0.23, 0.14, -0.56, 1, 'left')
   await pose(0.23, 0.45, -0.56, 0, 'left')
   await checkCount(2)
   assert.deepEqual(await page.evaluate(() => pulses), [
+    ['right', 0.42, 38],
     ['right', 0.42, 38],
     ['right', 0.42, 38],
     ['left', 0.42, 38],

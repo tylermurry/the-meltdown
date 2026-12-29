@@ -1,7 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 as V, Box3, Group, Sphere } from 'three'
-import { flight, lob, throwVelocity, crossedTarget, contact } from './combat.js'
+import {
+  flight,
+  lob,
+  throwVelocity,
+  rivalZ,
+  throwTime,
+  crossedTarget,
+  contact,
+} from './combat.js'
 import { Fort } from './fort.js'
 import { makeCast } from './motion.js'
 const head = new V(0, 1.6, 3.1)
@@ -25,17 +33,21 @@ test('recent controller samples determine throw direction and speed, slow releas
     forward,
   )
   assert.ok(swing.x < 0 && swing.y > 0 && swing.z < slow.z)
-  assert.ok(flight(start, slow, 0.54).distanceTo(new V(0, 1.2, -0.3)) < 1e-6)
+  assert.ok(
+    flight(start, slow, throwTime).distanceTo(new V(0, 1.2, rivalZ)) < 1e-6,
+  )
 })
 test('standing takes a hit, moving the head sideways or down clears the shot', () => {
   const fort = new Fort()
   const hit = (player, y = 1.5) =>
     contact(new V(0, y, 0), new V(0, y, 4), true, player, fort, [])
   assert.equal(hit(head).kind, 'player')
-  assert.equal(hit(head, 1.38).kind, 'playerBody')
+  assert.equal(hit(head, 1.37).kind, 'player')
+  assert.equal(hit(head, 1.35).kind, 'playerBody')
   assert.equal(hit(head, 0.92).kind, 'playerBody')
   assert.equal(hit(head, 1.6).kind, 'player')
-  assert.equal(hit(new V(0.15, 1.75, 3.1), 1.6), null)
+  assert.equal(hit(new V(0.15, 1.75, 3.1), 1.6).kind, 'player')
+  assert.equal(hit(new V(0.24, 1.6, 3.1), 1.6), null)
   assert.equal(hit(new V(0.44, 1.6, 3.1)), null)
   assert.equal(hit(new V(0, 0.83, 3.1)), null)
   for (let i = 0; i < 5; i++) fort.place(fort.next(2), head)
@@ -47,7 +59,7 @@ test('shots stop at either wall before reaching a target', () => {
   const fort = new Fort()
   const shot = (wall = []) =>
     contact(new V(0, 1.2, 3), new V(-0.9, 1.2, 0), false, head, fort, wall, [
-      { face: new Sphere(new V(-0.9, 1.2, 0), 0.185) },
+      { face: new Sphere(new V(-0.9, 1.2, 0), 0.235) },
     ])
   assert.equal(shot().kind, 'opponent')
   const wall = [new Box3(new V(-1, 0, 0.3), new V(1, 1.3, 0.8))]
@@ -81,7 +93,15 @@ test('a hit pauses only its owner for one second after the last impact', () => {
     )
   assert.equal(aim(0, 0).target, active)
   assert.equal(aim(0.17, 0).target, active)
-  assert.equal(aim(0.15, 0.15), null)
+  for (const [x, y] of [
+    [0.15, 0.15],
+    [0.22, 0],
+    [-0.22, 0],
+    [0, -0.22],
+    [0, 0.22],
+  ])
+    assert.equal(aim(x, y).kind, 'opponent')
+  assert.equal(aim(0.24, 0), null)
   assert.equal(aim(0, 0.23), null)
   assert.equal(aim(0, -0.45).kind, 'opponentBody')
   const hand = active.ball.position.clone()
@@ -111,7 +131,7 @@ test('a hit pauses only its owner for one second after the last impact', () => {
 
 test('a rival dodge requires crossing the original target, not just missing', () => {
   const kid = {
-    face: new Sphere(new V(0, 1.4, 0), 0.185),
+    face: new Sphere(new V(0, 1.4, 0), 0.235),
     body: new Box3(new V(-0.16, 0, -0.15), new V(0.16, 1.18, 0.15)),
   }
   const snapshot = [{ kid, face: kid.face.clone(), body: kid.body.clone() }]
@@ -123,4 +143,39 @@ test('a rival dodge requires crossing the original target, not just missing', ()
   assert.equal(shot(0, 0.8, -1), kid)
   assert.equal(shot(0, 1.4, 0.4), null)
   assert.equal(shot(-0.5, 1.4, -1), null)
+})
+
+test('difficulty limits visible, hittable and throwing rivals at the longer range', () => {
+  const actors = [-1, -2, 1, 3, -3].map((x) => ({
+    x,
+    z: 0,
+    height: 1,
+    waist: 0.5,
+    head: new Group(),
+    torso: new Group(),
+  }))
+  const props = { glove: new Group(), shoe: new Group() }
+  const cast = makeCast(
+    new Group(),
+    { actors, props },
+    () => new Group(),
+    rivalZ,
+  )
+  const all = [...cast.kids]
+  for (const count of [1, 2, 5, 1]) {
+    cast.select(count)
+    const turns = new Set()
+    for (let turn = 0; turn < count * 2; turn++) {
+      const actor = cast.update(0, 0, 3.2, turn, head)
+      assert.ok(cast.kids.includes(actor))
+      assert.equal(head.z - actor.root.position.z, 6.2)
+      turns.add(actor)
+    }
+    assert.deepEqual(
+      all.filter((k) => k.root.visible),
+      cast.kids,
+    )
+    assert.equal(turns.size, count)
+    assert.equal(cast.kids.length, count)
+  }
 })

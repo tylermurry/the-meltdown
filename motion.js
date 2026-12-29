@@ -154,8 +154,9 @@ function makeActor(parent, actor, props, index, ball) {
     foot.rotation.y = s * 0.3
     return { s, foot, hand, arm: limb(root, true), leg: limb(root, false) }
   })
-  // The target follows the face under the hat, including during a scoop.
-  const face = new T.Sphere(new V(), (index === 1 ? 0.2 : faceRadius) * height)
+  // Match the outer face dimensions in scene.js, excluding hair and accessories.
+  const fullRadius = index === 0 ? 0.224 : index === 1 ? 0.253 : faceRadius
+  const face = new T.Sphere(new V(), fullRadius * height)
   const center = index === 0 ? new V(-0.087, 0.254, 0.026) : new V(0, 0.236, 0)
   const body = new T.Box3()
   const snow = faceSnow(head, index)
@@ -318,16 +319,33 @@ function makeActor(parent, actor, props, index, ball) {
   return { update, hit, paused, release, face, body, ball, root }
 }
 
-export function makeCast(parent, art, makeBall) {
-  const kids = art.actors.map((actor, i) =>
-    makeActor(parent, actor, art.props, i, makeBall(radius)),
+export function makeCast(parent, art, makeBall, offset = 0) {
+  const all = art.actors.map((actor, i) =>
+    makeActor(
+      parent,
+      { ...actor, z: actor.z + offset },
+      art.props,
+      i,
+      makeBall(radius),
+    ),
   )
-  const order = [0, 2, 1]
+  const order = [all[0], all[2], all[1], ...all.slice(3)]
+  let kids = all
+  function select(count) {
+    for (const kid of all) kid.root.visible = order.indexOf(kid) < count
+    kids = all.filter((kid) => kid.root.visible)
+  }
   function update(time, dt, left, turn, viewer) {
-    const active = kids[order[turn % order.length]]
+    const active = order[turn % kids.length]
     for (const kid of kids)
-      kid.update(time, dt, kid === active ? left : null, viewer)
+      kid.update(time, dt, kid === active && left <= 3.2 ? left : null, viewer)
     return active
   }
-  return { kids, update }
+  return {
+    get kids() {
+      return kids
+    },
+    update,
+    select,
+  }
 }

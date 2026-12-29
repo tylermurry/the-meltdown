@@ -171,12 +171,12 @@ export function snowPieces(scene) {
   }
   clear()
   held.visible = ghost.visible = group.visible = false
-  function preview(target, valid) {
+  fill.color.setHex(0x3fc6e9)
+  wire.color.setHex(0x075b78)
+  function preview(target) {
     ghost.visible = !!target
     if (!target) return
     ghost.position.copy(target.center)
-    fill.color.setHex(valid ? 0x3fc6e9 : 0xff6842)
-    wire.color.setHex(valid ? 0x075b78 : 0xa63120)
   }
   return { group, marks, held, preview, place, clear, pick, highlight }
 }
