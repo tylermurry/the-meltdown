@@ -45,7 +45,7 @@ export function matchUI(group, match, start, restart, sound, preview) {
   const hud = sprite(canvas, 1.46)
   const card = document.createElement('canvas')
   card.width = 1100
-  card.height = 620
+  card.height = 680
   const panel = sprite(card, 1.72)
   group.add(hud, panel)
   let mode,
@@ -71,7 +71,10 @@ export function matchUI(group, match, start, restart, sound, preview) {
     $('tally').dataset.phase = mode ? match.phase : 'off'
     menu.hidden = mode !== 'desktop' || playing
     canvas.hidden = mode !== 'desktop' || !playing
-    hud.visible = mode === 'xr' && playing
+    const inVR = mode === 'xr'
+    canvas.height = inVR ? 368 : 300
+    hud.scale.y = (hud.scale.x * canvas.height) / canvas.width
+    hud.visible = inVR && playing
     panel.visible = mode === 'xr' && !playing
     if (!mode || playing) return
     const setup = match.phase === 'setup'
@@ -117,7 +120,7 @@ export function matchUI(group, match, start, restart, sound, preview) {
       '#b4351e',
     )
     label(ctx, 'Trigger   •   ' + action, 550, 519, 56)
-    label(ctx, 'A / X   •   Build fort', 550, 573, 30)
+    label(ctx, 'A / X   •   Practice building', 550, 604, 56, '#215a80')
     panel.material.map.needsUpdate = true
   }
   function reward(time) {
@@ -162,6 +165,8 @@ export function matchUI(group, match, start, restart, sound, preview) {
       }
       label(ctx, score, 856, y, i ? 63 : 63 + 18 * pulse)
     })
+    if (mode === 'xr')
+      label(ctx, 'Grip to build   •   Trigger to throw', 480, 305, 43, '#215a80')
     canvas.setAttribute(
       'aria-label',
       `First to ${winningScore} points. You ${scores[0]}, rivals ${scores[1]}.`,

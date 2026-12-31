@@ -108,6 +108,7 @@ async function start() {
     restoreDesktop()
   }
   buildButton.onclick = () => {
+    if (combat.playing) return combat.buildFront()
     building = fighting || !building
     fighting = false
     $('header').hidden = false
@@ -173,7 +174,7 @@ async function start() {
     times = []
     last = 0
     const session = renderer.xr.getSession()
-    xrFight = fighting && !review
+    xrFight = !review && (fighting || !building)
     switchDown = false
     combat.setMode(xrFight ? 'xr' : null)
     builder.setMode(review ? null : xrFight ? 'fight' : 'xr')
@@ -204,7 +205,7 @@ async function start() {
       const down = Array.from(frame.session.inputSources).some(
         (s) => s.gamepad?.buttons[4]?.pressed,
       )
-      if (down && !switchDown) {
+      if (down && !switchDown && !combat.playing) {
         xrFight = !xrFight
         builder.setMode(xrFight ? 'fight' : 'xr')
         combat.setMode(xrFight ? 'xr' : null)

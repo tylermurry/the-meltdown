@@ -123,17 +123,14 @@ try {
     { timeout: 2500 },
   )
   await page.screenshot({ path: 'review/Breach.png' })
-  await page.click('#build')
-  for (const x of [550, 640])
-    for (const y of [490, 410, 350, 280, 205]) {
-      await page.mouse.move(360, 710)
-      await page.mouse.down()
-      await page.mouse.move(x, y, { steps: 4 })
-      await page.mouse.up()
-    }
-  assert.equal(await page.textContent('#count'), '10 packed')
-  await page.click('#fight')
+  await page.click('#restart')
   await page.click('#startMatch')
+  for (let layer = 0; layer < 5; layer++) {
+    await page.mouse.click(410, 530, { button: 'right' })
+    await page.click('#build')
+  }
+  assert.equal(await page.textContent('#count'), '10 packed')
+  assert.equal(await page.getAttribute('#tally', 'data-phase'), 'playing')
   await page.mouse.click(465, 470)
   await page.waitForTimeout(195)
   await page.screenshot({ path: 'review/Cover.png' })
@@ -151,8 +148,9 @@ try {
   await page.keyboard.up('Space')
   assert.equal(await page.getAttribute('#tally', 'data-taken'), '0')
   console.log('Outgoing and incoming cover passed')
+  await page.click('#restart')
   await page.click('#build')
-  await page.click('#reset')
+  await waitForBlocks(0)
   await page.evaluate(() => {
     window.device = new IWER.XRDevice(IWER.metaQuest3)
     device.installRuntime({ forceInstall: true })
@@ -176,13 +174,13 @@ try {
   await button('trigger', 1)
   await button('trigger', 0)
   await page.evaluate(() =>
-    device.controllers.right.position.set(-0.27, 0.65, -0.2),
+    device.controllers.right.position.set(0.34, 1, -0.39),
   )
   await button('trigger', 1)
-  // Pressing in empty space and then reaching the pile must not grab.
+  // Pressing at the former waist-high pickup and then reaching the pile must not grab.
   await page.evaluate(() => {
-    device.quaternion.set(-Math.sin(0.42), 0, 0, Math.cos(0.42))
-    device.controllers.right.position.set(0.34, 1, -0.39)
+    device.quaternion.set(-Math.sin(0.59), 0, 0, Math.cos(0.59))
+    device.controllers.right.position.set(0.09, 0.16, -0.39)
   })
   await button('trigger', 0)
   assert.equal(await page.getAttribute('#tally', 'data-launched'), '0')
@@ -195,7 +193,17 @@ try {
     // Point away from the target so only hand movement can make the hit.
     c.quaternion.set(0, -0.2, 0, Math.sqrt(0.96))
   })
-  await page.waitForTimeout(1070)
+  // Pack a block with the left hand while winding up with the right.
+  for (const [y, z, grip] of [[0.16, -0.39, 1], [0.38, -0.56, 1], [0.38, -0.56, 0]]) {
+    await page.evaluate(([y, z, grip]) => {
+      const c = device.controllers.left
+      c.position.set(-0.09, y, z)
+      c.updateButtonValue('squeeze', grip)
+    }, [y, z, grip])
+    await page.waitForTimeout(110)
+  }
+  await waitForBlocks(1)
+  await page.waitForTimeout(740)
   assert.equal(await page.getAttribute('#tally', 'data-launched'), '0')
   await page.screenshot({ path: 'review/Emulated-throw.png' })
   await page.evaluate(async () => {
@@ -227,7 +235,7 @@ try {
   console.log('VR overhand throw and tracked dodge passed')
   await page.evaluate(async () => {
     const c = device.controllers.left
-    c.position.set(-0.34, 1, -0.39)
+    c.position.set(-0.09, 0.16, -0.39)
     const frame = () =>
       new Promise((resolve) =>
         device.activeSession.requestAnimationFrame(() => resolve()),
@@ -246,7 +254,7 @@ try {
   await waitForScore(13, 0)
   console.log('VR left-hand swing passed')
   await page.evaluate(() =>
-    device.controllers.right.position.set(0.34, 1, -0.39),
+    device.controllers.right.position.set(0.09, 0.16, -0.39),
   )
   await button('trigger', 1)
   await page.evaluate(() =>
@@ -278,14 +286,17 @@ try {
   console.log('VR hit and thumbstick strafe passed')
   await page.evaluate(() => {
     const c = device.controllers.right
-    c.position.set(0.34, 1, -0.39)
-    c.quaternion.set(0, -0.6, 0, 0.8)
+    // The pile stayed centered while the player moved left about 0.7 m.
+    c.position.set(0.6, 0.16, -0.39)
+    c.quaternion.set(0, 0, 0, 1)
   })
   await button('trigger', 1)
   await button('trigger', 0)
   assert.equal(await page.getAttribute('#tally', 'data-launched'), '3')
   console.log('VR stationary release passed')
   await toggle()
+  assert.equal(await page.getAttribute('#tally', 'data-phase'), 'playing')
+  await waitForBlocks(1)
   await page.evaluate(() => device.activeSession.end())
   assert.deepEqual(errors, [])
 } finally {

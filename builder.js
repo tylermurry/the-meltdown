@@ -19,23 +19,24 @@ const spawn = new T.Vector3(0, 1.65, ORIGIN_Z)
 function instructions(scene) {
   const canvas = document.createElement('canvas')
   canvas.width = 1024
-  canvas.height = 164
+  canvas.height = 220
   const ctx = canvas.getContext('2d')
   const map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
   const sign = new T.Mesh(
-    new T.PlaneGeometry(1.2, 0.192),
+    new T.PlaneGeometry(1.48, 0.318),
     new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
   )
   scene.add(sign)
-  sign.position.set(0, 1.28, 1.38)
+  sign.position.set(0, 1.88, 1.38)
   sign.visible = false
-  let expires = 0
+  const ready = 'Hold side grip near the ground to scoop'
+  let expires = Infinity
   return {
-    show(text) {
-      ctx.clearRect(0, 0, 1024, 164)
+    show(text = ready, duration = Infinity) {
+      ctx.clearRect(0, 0, 1024, 220)
       ctx.beginPath()
-      ctx.roundRect(7, 7, 1010, 150, 32)
+      ctx.roundRect(7, 7, 1010, 206, 32)
       ctx.fillStyle = '#fffef5'
       ctx.fill()
       ctx.strokeStyle = '#171921'
@@ -43,14 +44,19 @@ function instructions(scene) {
       ctx.stroke()
       ctx.fillStyle = '#171921'
       ctx.textAlign = 'center'
+      ctx.font = '48px "Permanent Marker", sans-serif'
+      ctx.fillText('Build snow fort', 265, 85, 460)
+      ctx.fillStyle = '#215a80'
+      ctx.fillText('A / X to fight', 763, 85, 445)
+      ctx.fillStyle = '#171921'
       ctx.font = 'bold 46px Kalam, sans-serif'
-      ctx.fillText(text, 512, 98, 952)
+      ctx.fillText(text, 512, 165, 952)
       map.needsUpdate = true
-      expires = performance.now() + 5500
+      expires = performance.now() + duration
       sign.visible = true
     },
     tick() {
-      if (performance.now() > expires) sign.visible = false
+      if (performance.now() > expires) this.show()
     },
     hide() {
       sign.visible = false
@@ -69,6 +75,7 @@ export function makeBuilder(world, sound) {
   let owner = null,
     target = null,
     lastSnap = null,
+    live = false,
     desktop = false
   const removeButton = document.querySelector('#remove')
   let removing = false
@@ -160,21 +167,25 @@ export function makeBuilder(world, sound) {
           : hold,
     )
   }
+  function pack(drop, head) {
+    if (!fort.place(drop, head)) return false
+    sound.play('pack', drop.center)
+    sound.chime()
+    pieces.place(drop)
+    count()
+    return true
+  }
   function release(head, drop = target) {
-    const placed = moved && fort.place(drop, head)
-    if (placed) {
-      sound.play('pack', drop.center)
-      sound.chime()
-      pieces.place(drop)
-      count()
-      if (!desktop && fort.blocks.length === 1)
-        sign.show('Hold trigger to aim. Release to remove.')
-      else sign.hide()
+    const placed = moved && pack(drop, head)
+    if (placed && !live && !desktop) {
+      if (fort.blocks.length === 1)
+        sign.show('Hold trigger to aim. Release to remove.', 5500)
+      else sign.show()
     }
     cancel()
-    if (!placed) {
+    if (!placed && !live) {
       if (desktop) message('Drag fresh snow and release on blue')
-      else sign.show('Scoop again and release on blue')
+      else sign.show('Scoop again and release on blue', 3500)
     }
   }
   function reset() {
@@ -348,8 +359,8 @@ export function makeBuilder(world, sound) {
     if (desktop) cancel()
   })
 
-  function xrFrame(frame) {
-    sign.tick()
+  function xrFrame(frame, throwingHand = null) {
+    if (!live) sign.tick()
     const space = world.xrReferenceSpace
     const session = frame.session
     const view = space && frame.getViewerPose(space)
@@ -364,7 +375,7 @@ export function makeBuilder(world, sound) {
     let aimTracked = false
     for (const source of session.inputSources) {
       if (!source.gripSpace || !source.gamepad || source.hand) continue
-      const trigger = source.gamepad.buttons[0]?.pressed === true
+      const trigger = !live && source.gamepad.buttons[0]?.pressed === true
       const startAim = trigger && !triggers.has(source)
       if (trigger) triggers.add(source)
       else triggers.delete(source)
@@ -405,15 +416,19 @@ export function makeBuilder(world, sound) {
         if (!trigger) {
           removeBlock(index)
           pieces.highlight(-1)
-          sign.hide()
+          sign.show()
           aiming = null
         }
         continue
       }
-      if (started && owner === null && !aiming) {
-        if (grab(source, grip))
-          sign.show('Reach toward a slot. Release grip on blue.')
-        else sign.show('Lower a controller to open snow, then grip')
+      if (started && owner === null && !aiming && source !== throwingHand) {
+        const grabbed = grab(source, grip)
+        if (!live)
+          sign.show(
+            grabbed
+              ? 'Reach toward a slot. Release grip on blue.'
+              : 'Lower a controller to open snow, then grip',
+          )
       }
       if (owner !== source) continue
       tracked = true
@@ -462,15 +477,22 @@ export function makeBuilder(world, sound) {
     pressed.clear()
     triggers.clear()
     setRemoving(false)
+    live = mode === 'live'
     desktop = mode === 'desktop'
     pieces.group.visible = !!mode
     pieces.marks.visible = mode !== 'fight'
     sign.hide()
-    if (mode === 'xr') sign.show('Grip low to build • A or X to fight')
+    if (mode === 'xr') sign.show()
   }
   return {
     setMode,
     xrFrame,
+    cancel,
+    holding: (source) => source === owner,
+    packFront(x, head) {
+      const column = T.MathUtils.clamp(Math.round(x / STEP) + 2, 0, 4)
+      return pack(fort.next(column), head) ? fort.heights[column] : 0
+    },
     fort,
     restore(columns) {
       reset()

@@ -1,10 +1,9 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Match } from './match.js'
 import { matchUI } from './match-ui.js'
 import { makeCast } from './motion.js'
 import { snowSplat } from './splat.js'
-import { ORIGIN_Z, pulse } from './fort.js'
+import { columns, LEVELS, ORIGIN_Z, pulse } from './fort.js'
 import {
   flight,
   lob,
@@ -51,41 +50,26 @@ function ball(size) {
   return group
 }
 
-// The piles move with thumbstick locomotion but stay put when the player
-// bends or reaches. Calibrate once per match for standing or seated play.
-function snowPiles(parent) {
+// A single ground pile stays inside the fort, even while strafing.
+function snowPile(parent) {
   const rack = new T.Group()
+  rack.position.set(0, radius, ORIGIN_Z - 0.48)
   parent.add(rack)
   const balls = []
-  const bases = []
-  const drift = new RoundedBoxGeometry(0.42, 1, 0.42, 3, 0.095)
-  let anchorX = 0
   const blue = ice.clone()
   blue.color.setHex(0x58cdf5)
   blue.emissive.setHex(0x174359)
   let taken = null
   const local = new V()
-  for (const side of [-1, 1]) {
-    const x = side * 0.34
-    const base = new T.Group()
-    const outline = new T.Mesh(drift, shell)
-    outline.scale.set(1.025, 1.009, 1.025)
-    base.add(new T.Mesh(drift, ice), outline)
-    base.position.x = x
-    rack.add(base)
-    bases.push(base)
-    for (const [dx, dy, dz] of [
-      [-radius, 0, radius],
-      [radius, 0, radius],
-      [-radius, 0, -radius],
-      [radius, 0, -radius],
-      [0, 0.135, 0],
-    ]) {
-      const snow = ball(radius)
-      snow.position.set(x + dx, dy, dz)
-      rack.add(snow)
-      balls.push(snow)
-    }
+  for (const width of [3, 2]) {
+    const y = (3 - width) * Math.SQRT2 * radius
+    for (let x = 1 - width; x < width; x += 2)
+      for (let z = 1 - width; z < width; z += 2) {
+        const snow = ball(radius)
+        snow.position.set(x * radius, y, z * radius)
+        rack.add(snow)
+        balls.push(snow)
+      }
   }
   function refill() {
     if (taken) taken.visible = true
@@ -95,18 +79,8 @@ function snowPiles(parent) {
     refill()
     rack.visible = false
   }
-  function frame(view, offset) {
-    if (!rack.visible) {
-      rack.visible = true
-      anchorX = view.x
-      rack.position.set(view.x, view.y * 0.59, view.z + offset.z - 0.48)
-      const height = rack.position.y - 0.07
-      for (const base of bases) {
-        base.scale.y = height
-        base.position.y = height / 2 - rack.position.y
-      }
-    }
-    rack.position.x = anchorX + offset.x
+  function frame() {
+    rack.visible = true
     for (const snow of balls) snow.children[0].material = ice
   }
   function reach(hand, grab) {
@@ -207,7 +181,7 @@ export function makeFight(world, builder, art, sound) {
   scene.add(group)
   const cast = makeCast(group, art, ball, rivalZ)
   const splat = snowSplat(group)
-  const piles = snowPiles(group)
+  const pile = snowPile(group)
   const held = ball(radius),
     guide = new T.Group()
   const dotted = new T.MeshBasicMaterial({ color: 0x13678a })
@@ -229,7 +203,7 @@ export function makeFight(world, builder, art, sound) {
   const warning = caption('Incoming!', true)
   warning.scale.set(1.72, 0.36, 1)
   warning.position.set(-0.9, 1.95, 0)
-  const help = caption('Look down • Hold trigger on blue snow')
+  const help = caption('Center pile • Grip low or trigger on blue')
   help.scale.set(1.45, 0.3, 1)
   help.position.set(0, 1.08, 1.22)
   const match = new Match()
@@ -319,14 +293,14 @@ export function makeFight(world, builder, art, sound) {
     scoopTime = 0
   const readout = document.querySelector('#tally')
   const controls = document.querySelector('#lesson')
-  const lesson = 'Hold to scoop · Aim for faces · Release to throw'
+  const lesson = 'Left drag to throw · Right-click to build'
   function counts() {
     const [score, rivals] = match.scores
     readout.textContent = `You  ${score}   /   Rivals  ${rivals}`
     if (match.phase === 'playing') ui.draw(now)
   }
   function clearHand() {
-    piles.refill()
+    pile.refill()
     owner = null
     held.visible = guide.visible = false
     samples.length = 0
@@ -346,6 +320,7 @@ export function makeFight(world, builder, art, sound) {
     resetScene()
   }
   function restart() {
+    builder.setMode('fight')
     match.reset()
     builder.restore(blueprint)
     resetScene()
@@ -353,6 +328,7 @@ export function makeFight(world, builder, art, sound) {
   function startMatch() {
     if (!mode || match.phase === 'playing') return
     match.start()
+    builder.setMode('live')
     builder.restore(blueprint)
     resetScene()
   }
@@ -361,7 +337,7 @@ export function makeFight(world, builder, art, sound) {
     scooping = null
     sound.combat(match.phase === 'playing')
     ui.show(mode)
-    piles.reset()
+    pile.reset()
     clearHand()
     keys.clear()
     pressed.clear()
@@ -439,6 +415,7 @@ export function makeFight(world, builder, art, sound) {
     if (kind === 'player') {
       if (owner !== null) drop(held, true)
       clearHand()
+      builder.cancel()
       pausedUntil = now + hitPause
       controls.textContent = 'Hit! Recovering…'
       splat.hit(now, mode === 'xr')
@@ -589,8 +566,9 @@ export function makeFight(world, builder, art, sound) {
       }
     }
     if (match.phase === 'final') {
+      builder.setMode('fight')
       clearHand()
-      piles.reset()
+      pile.reset()
       keys.clear()
       for (const shot of shots) stop(shot)
       for (const pop of Object.values(pops)) pop.visible = false
@@ -701,7 +679,28 @@ export function makeFight(world, builder, art, sound) {
       1 - (2 * (e.clientY - r.top)) / r.height,
     )
   }
+  function buildFront(x = head.x) {
+    if (now < pausedUntil) return
+    const height = builder.packFront(x, head)
+    if (owner === null)
+      controls.textContent = height
+        ? `Packed layer ${height} of ${LEVELS} · Right-click to build`
+        : 'Stack full · Aim to either side'
+  }
+  canvas.addEventListener('contextmenu', (e) => {
+    if (mode === 'desktop') e.preventDefault()
+  })
   canvas.addEventListener('pointerdown', (e) => {
+    if (mode === 'desktop' && match.phase === 'playing' && e.button === 2) {
+      mouseAim(e)
+      ray.setFromCamera(mouse, camera)
+      const front = ray.ray.at(
+        (columns[0].z - head.z) / ray.ray.direction.z,
+        new V(),
+      )
+      buildFront(front.x)
+      return
+    }
     if (
       mode !== 'desktop' ||
       match.phase !== 'playing' ||
@@ -779,6 +778,7 @@ export function makeFight(world, builder, art, sound) {
     const view = space && frame.getViewerPose(space)
     if (!view || frame.session.visibilityState !== 'visible') {
       clearHand()
+      builder.cancel()
       lastXR = 0
       return
     }
@@ -801,7 +801,8 @@ export function makeFight(world, builder, art, sound) {
         1.35,
       )
     head.copy(view.transform.position).add(world.player.position)
-    piles.frame(view.transform.position, world.player.position)
+    pile.frame()
+    if (now >= pausedUntil) builder.xrFrame(frame, owner)
     if (owner && !sources.includes(owner)) clearHand()
     for (const source of pressed)
       if (!sources.includes(source)) pressed.delete(source)
@@ -824,8 +825,8 @@ export function makeFight(world, builder, art, sound) {
         .applyQuaternion(wrist)
         .add(pose.transform.position)
       const hand = palm.clone().add(world.player.position)
-      if (!owner && now >= pausedUntil) {
-        const inReach = piles.reach(hand, started)
+      if (!owner && !builder.holding(source) && now >= pausedUntil) {
+        const inReach = pile.reach(hand, started)
         if (!started) continue
         if (!inReach) {
           helpUntil = now + 2
@@ -851,5 +852,13 @@ export function makeFight(world, builder, art, sound) {
     step(lastXR ? Math.min(0.06, t - lastXR) : 0)
     lastXR = t
   }
-  return { setMode, desktopFrame, xrFrame }
+  return {
+    setMode,
+    desktopFrame,
+    xrFrame,
+    buildFront,
+    get playing() {
+      return match.phase === 'playing'
+    },
+  }
 }
