@@ -96,7 +96,7 @@ export function matchUI(group, match, start, restart, sound, preview) {
     const recap = setup
       ? ['Body +1   ·   Face +5   ·   Dodge +3']
       : [`You  ${you}    –    ${rivals}  Rivals`]
-    const action = setup ? 'Start match' : 'Play again'
+    const action = setup ? 'Ready to fight' : 'Play again'
     $('matchTag').textContent = tag
     $('matchTitle').textContent = title
     $('summary').textContent = recap.join('\n')
@@ -120,7 +120,7 @@ export function matchUI(group, match, start, restart, sound, preview) {
       '#b4351e',
     )
     label(ctx, 'Trigger   •   ' + action, 550, 519, 56)
-    label(ctx, 'A / X   •   Practice building', 550, 604, 56, '#215a80')
+    label(ctx, 'A / X   •   Build fort first', 550, 604, 56, '#215a80')
     panel.material.map.needsUpdate = true
   }
   function reward(time) {
@@ -166,7 +166,7 @@ export function matchUI(group, match, start, restart, sound, preview) {
       label(ctx, score, 856, y, i ? 63 : 63 + 18 * pulse)
     })
     if (mode === 'xr')
-      label(ctx, 'Grip to build   •   Trigger to throw', 480, 305, 43, '#215a80')
+      label(ctx, 'Trigger to throw   •   B / Y to restart', 480, 305, 43, '#215a80')
     canvas.setAttribute(
       'aria-label',
       `First to ${winningScore} points. You ${scores[0]}, rivals ${scores[1]}.`,

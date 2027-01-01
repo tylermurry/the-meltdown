@@ -47,7 +47,7 @@ function instructions(scene) {
       ctx.font = '48px "Permanent Marker", sans-serif'
       ctx.fillText('Build snow fort', 265, 85, 460)
       ctx.fillStyle = '#215a80'
-      ctx.fillText('A / X to fight', 763, 85, 445)
+      ctx.fillText('A / X • Ready to fight', 763, 85, 445)
       ctx.fillStyle = '#171921'
       ctx.font = 'bold 46px Kalam, sans-serif'
       ctx.fillText(text, 512, 165, 952)
@@ -75,7 +75,6 @@ export function makeBuilder(world, sound) {
   let owner = null,
     target = null,
     lastSnap = null,
-    live = false,
     desktop = false
   const removeButton = document.querySelector('#remove')
   let removing = false
@@ -177,13 +176,13 @@ export function makeBuilder(world, sound) {
   }
   function release(head, drop = target) {
     const placed = moved && pack(drop, head)
-    if (placed && !live && !desktop) {
+    if (placed && !desktop) {
       if (fort.blocks.length === 1)
         sign.show('Hold trigger to aim. Release to remove.', 5500)
       else sign.show()
     }
     cancel()
-    if (!placed && !live) {
+    if (!placed) {
       if (desktop) message('Drag fresh snow and release on blue')
       else sign.show('Scoop again and release on blue', 3500)
     }
@@ -194,7 +193,9 @@ export function makeBuilder(world, sound) {
     pieces.clear()
     count()
   }
-  document.querySelector('#reset').onclick = reset
+  document.querySelector('#reset').onclick = () => {
+    if (pieces.group.visible && pieces.marks.visible) reset()
+  }
 
   // Mouse/touch uses the same pickup and final validity checks as XR.
   const raycaster = new T.Raycaster()
@@ -359,8 +360,8 @@ export function makeBuilder(world, sound) {
     if (desktop) cancel()
   })
 
-  function xrFrame(frame, throwingHand = null) {
-    if (!live) sign.tick()
+  function xrFrame(frame) {
+    sign.tick()
     const space = world.xrReferenceSpace
     const session = frame.session
     const view = space && frame.getViewerPose(space)
@@ -375,7 +376,7 @@ export function makeBuilder(world, sound) {
     let aimTracked = false
     for (const source of session.inputSources) {
       if (!source.gripSpace || !source.gamepad || source.hand) continue
-      const trigger = !live && source.gamepad.buttons[0]?.pressed === true
+      const trigger = source.gamepad.buttons[0]?.pressed === true
       const startAim = trigger && !triggers.has(source)
       if (trigger) triggers.add(source)
       else triggers.delete(source)
@@ -421,14 +422,13 @@ export function makeBuilder(world, sound) {
         }
         continue
       }
-      if (started && owner === null && !aiming && source !== throwingHand) {
+      if (started && owner === null && !aiming) {
         const grabbed = grab(source, grip)
-        if (!live)
-          sign.show(
-            grabbed
-              ? 'Reach toward a slot. Release grip on blue.'
-              : 'Lower a controller to open snow, then grip',
-          )
+        sign.show(
+          grabbed
+            ? 'Reach toward a slot. Release grip on blue.'
+            : 'Lower a controller to open snow, then grip',
+        )
       }
       if (owner !== source) continue
       tracked = true
@@ -477,7 +477,6 @@ export function makeBuilder(world, sound) {
     pressed.clear()
     triggers.clear()
     setRemoving(false)
-    live = mode === 'live'
     desktop = mode === 'desktop'
     pieces.group.visible = !!mode
     pieces.marks.visible = mode !== 'fight'
@@ -487,12 +486,6 @@ export function makeBuilder(world, sound) {
   return {
     setMode,
     xrFrame,
-    cancel,
-    holding: (source) => source === owner,
-    packFront(x, head) {
-      const column = T.MathUtils.clamp(Math.round(x / STEP) + 2, 0, 4)
-      return pack(fort.next(column), head) ? fort.heights[column] : 0
-    },
     fort,
     restore(columns) {
       reset()

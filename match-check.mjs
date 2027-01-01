@@ -23,7 +23,10 @@ try {
     await phase('playing')
     assert.equal(await p.textContent('#tally'), 'You  0   /   Rivals  0')
   }
-  await p.click('#build')
+  await p.click('#fight')
+  await phase('setup')
+  await p.click('#levels button:text("Hard")')
+  await p.click('#prepare')
   for (const y of [490, 410, 350, 280, 205]) {
     await p.mouse.move(360, 710)
     await p.mouse.down()
@@ -31,10 +34,8 @@ try {
     await p.mouse.up()
   }
   assert.equal(await p.textContent('#count'), '5 packed')
+  assert.equal(await p.textContent('#fight'), 'Ready to fight')
   await p.click('#fight')
-  await phase('setup')
-  await p.click('#levels button:text("Hard")')
-  await p.click('#startMatch')
   await ready()
   await p.mouse.click(640, 470)
   await p.waitForFunction(
@@ -43,8 +44,9 @@ try {
   await p.click('#restart')
   await phase('setup')
   assert.equal(await p.textContent('#count'), '5 packed')
-  await p.click('#build')
+  await p.click('#prepare')
   await p.click('#reset')
+  await p.click('#build')
   await p.click('#fight')
   await p.click('#levels button:text("Easy")')
   await p.screenshot({ path: 'review/Match.png' })
@@ -79,7 +81,6 @@ try {
       await p.waitForTimeout(110)
     }
   }
-  await press('a-button')
   await phase('setup')
   await press('b-button')
   assert.equal(await p.textContent('#levels [aria-pressed=true]'), 'Medium')

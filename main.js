@@ -79,7 +79,9 @@ async function start() {
   function restoreDesktop() {
     document.body.classList.toggle('building', building && !fighting)
     document.body.classList.toggle('fighting', fighting)
-    fightButton.textContent = fighting ? 'End fight' : 'Snowball fight'
+    fightButton.textContent = fighting
+      ? 'End fight'
+      : building ? 'Ready to fight' : 'Snowball fight'
     if (fighting) {
       controls.enabled = false
       buildButton.innerHTML = original
@@ -103,12 +105,15 @@ async function start() {
     camera.updateMatrixWorld()
   }
   fightButton.onclick = () => {
+    const ready = building && !fighting
     fighting = !fighting
+    building = false
     note.textContent = ''
     restoreDesktop()
+    if (ready) combat.startMatch()
   }
-  buildButton.onclick = () => {
-    if (combat.playing) return combat.buildFront()
+  $('#prepare').onclick = buildButton.onclick = () => {
+    if (combat.playing) return
     building = fighting || !building
     fighting = false
     $('header').hidden = false
@@ -209,6 +214,7 @@ async function start() {
         xrFight = !xrFight
         builder.setMode(xrFight ? 'fight' : 'xr')
         combat.setMode(xrFight ? 'xr' : null)
+        if (xrFight) combat.startMatch()
       }
       switchDown = down
       if (xrFight) combat.xrFrame(frame)

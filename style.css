@@ -327,6 +327,7 @@ button:active {
 }
 #training,
 #tally,
+.fighting #build,
 .fighting header,
 .fighting nav,
 .fighting #hint {
@@ -472,11 +473,21 @@ kbd {
   background: #ffdf95;
   transform: rotate(-2deg);
 }
+#matchActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+#matchActions button {
+  flex: 1 0 auto;
+  padding-inline: 8px;
+  font: 400 clamp(14px, 4vw, 20px) 'Permanent Marker';
+}
+#prepare {
+  background: #d8efff;
+}
 #startMatch {
-  width: 100%;
-  margin: 16px auto 0;
   background: #ff5938;
-  font: 400 22px 'Permanent Marker';
 }
 #restart {
   font-size: 15px;
@@ -543,5 +554,30 @@ kbd {
 @media (max-width: 740px) {
   #audioControls {
     bottom: calc(4% + 92px);
+  }
+}
+
+/* The fort action lives on the match card while choosing a difficulty. */
+.fighting #fight {
+  right: calc(3% + 167px);
+}
+@media (max-width: 1050px) {
+  .fighting #fight {
+    right: calc(3% + 130px);
+  }
+}
+@media (max-width: 740px) {
+  #build,
+  .fighting #fight {
+    right: calc(3% + 119px);
+  }
+  .fighting:has(#match:not([hidden])) #audioControls {
+    inset: 5% auto auto 3%;
+  }
+  .fighting:has(#match:not([hidden])) #mix {
+    bottom: auto;
+    top: calc(100% + 8px);
+    right: auto;
+    left: 0;
   }
 }

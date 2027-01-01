@@ -3,7 +3,7 @@ import { Match } from './match.js'
 import { matchUI } from './match-ui.js'
 import { makeCast } from './motion.js'
 import { snowSplat } from './splat.js'
-import { columns, LEVELS, ORIGIN_Z, pulse } from './fort.js'
+import { ORIGIN_Z, pulse } from './fort.js'
 import {
   flight,
   lob,
@@ -203,7 +203,7 @@ export function makeFight(world, builder, art, sound) {
   const warning = caption('Incoming!', true)
   warning.scale.set(1.72, 0.36, 1)
   warning.position.set(-0.9, 1.95, 0)
-  const help = caption('Center pile • Grip low or trigger on blue')
+  const help = caption('Reach down • Hold trigger on a blue ball')
   help.scale.set(1.45, 0.3, 1)
   help.position.set(0, 1.08, 1.22)
   const match = new Match()
@@ -293,7 +293,7 @@ export function makeFight(world, builder, art, sound) {
     scoopTime = 0
   const readout = document.querySelector('#tally')
   const controls = document.querySelector('#lesson')
-  const lesson = 'Left drag to throw · Right-click to build'
+  const lesson = 'Hold to scoop · Aim and release to throw'
   function counts() {
     const [score, rivals] = match.scores
     readout.textContent = `You  ${score}   /   Rivals  ${rivals}`
@@ -320,7 +320,6 @@ export function makeFight(world, builder, art, sound) {
     resetScene()
   }
   function restart() {
-    builder.setMode('fight')
     match.reset()
     builder.restore(blueprint)
     resetScene()
@@ -328,7 +327,6 @@ export function makeFight(world, builder, art, sound) {
   function startMatch() {
     if (!mode || match.phase === 'playing') return
     match.start()
-    builder.setMode('live')
     builder.restore(blueprint)
     resetScene()
   }
@@ -415,7 +413,6 @@ export function makeFight(world, builder, art, sound) {
     if (kind === 'player') {
       if (owner !== null) drop(held, true)
       clearHand()
-      builder.cancel()
       pausedUntil = now + hitPause
       controls.textContent = 'Hit! Recovering…'
       splat.hit(now, mode === 'xr')
@@ -566,7 +563,6 @@ export function makeFight(world, builder, art, sound) {
       }
     }
     if (match.phase === 'final') {
-      builder.setMode('fight')
       clearHand()
       pile.reset()
       keys.clear()
@@ -679,28 +675,10 @@ export function makeFight(world, builder, art, sound) {
       1 - (2 * (e.clientY - r.top)) / r.height,
     )
   }
-  function buildFront(x = head.x) {
-    if (now < pausedUntil) return
-    const height = builder.packFront(x, head)
-    if (owner === null)
-      controls.textContent = height
-        ? `Packed layer ${height} of ${LEVELS} · Right-click to build`
-        : 'Stack full · Aim to either side'
-  }
   canvas.addEventListener('contextmenu', (e) => {
     if (mode === 'desktop') e.preventDefault()
   })
   canvas.addEventListener('pointerdown', (e) => {
-    if (mode === 'desktop' && match.phase === 'playing' && e.button === 2) {
-      mouseAim(e)
-      ray.setFromCamera(mouse, camera)
-      const front = ray.ray.at(
-        (columns[0].z - head.z) / ray.ray.direction.z,
-        new V(),
-      )
-      buildFront(front.x)
-      return
-    }
     if (
       mode !== 'desktop' ||
       match.phase !== 'playing' ||
@@ -778,7 +756,6 @@ export function makeFight(world, builder, art, sound) {
     const view = space && frame.getViewerPose(space)
     if (!view || frame.session.visibilityState !== 'visible') {
       clearHand()
-      builder.cancel()
       lastXR = 0
       return
     }
@@ -802,7 +779,6 @@ export function makeFight(world, builder, art, sound) {
       )
     head.copy(view.transform.position).add(world.player.position)
     pile.frame()
-    if (now >= pausedUntil) builder.xrFrame(frame, owner)
     if (owner && !sources.includes(owner)) clearHand()
     for (const source of pressed)
       if (!sources.includes(source)) pressed.delete(source)
@@ -825,7 +801,7 @@ export function makeFight(world, builder, art, sound) {
         .applyQuaternion(wrist)
         .add(pose.transform.position)
       const hand = palm.clone().add(world.player.position)
-      if (!owner && !builder.holding(source) && now >= pausedUntil) {
+      if (!owner && now >= pausedUntil) {
         const inReach = pile.reach(hand, started)
         if (!started) continue
         if (!inReach) {
@@ -856,7 +832,7 @@ export function makeFight(world, builder, art, sound) {
     setMode,
     desktopFrame,
     xrFrame,
-    buildFront,
+    startMatch,
     get playing() {
       return match.phase === 'playing'
     },
